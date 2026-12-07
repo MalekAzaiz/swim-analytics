@@ -1,0 +1,20 @@
+# Journal des décisions
+
+Choix structurants du projet et leur raison. Le plus récent en haut.
+
+| Date | Décision | Pourquoi |
+|---|---|---|
+| 2026-12-07 | Détection des fractionnés reportée jusqu'à une vraie séance exportée | Format d'enregistrement des pauses inconnu ; éviter de coder deux fois. |
+| 2026-12-07 | Onglet « Essentiel » : essentiels (allure, distance par mouvement, perte d'allure), utiles, secondaires | Objectif triathlon M ; comparaisons sur la moyenne des 3 premières / 3 dernières séances, moins sensible à une séance isolée. |
+| 2026-12-07 | FC vs allure en quadrants autour des médianes ; couleur sombre = ancienne, lumineux = récente | Lisible sur fond sombre ; médianes adaptatives. |
+| 2026-12-07 | Fréquence de nage sur un graphique séparé | Elle n'a pas de « meilleur » sens, contrairement aux autres KPIs de progression. |
+| 2026-12-07 | Progression : KPIs superposés, chacun sur sa propre échelle 0–1 orientée « haut = mieux » | Un seul axe y malgré des unités différentes ; vraies valeurs au survol. |
+| 2026-12-07 | Axe horizontal par séance (sauf bloc Charge, en dates) | Espacement régulier, sans distorsion par les semaines chargées ou creuses. |
+| 2026-12-07 | Seuil de distance analysée à 1500 m (réglable) ; le volume et la charge comptent toutes les séances | Distance du triathlon M ; une séance courte fatigue quand même. |
+| 2026-12-07 | Analyse séance par séance, pas par mois | Trop peu de séances pour agréger ; moyenne glissante sur 3 séances en option. |
+| 2026-12-07 | KPIs ajoutés : décomposition vitesse = amplitude × cadence, fatigue technique, progression des records, charge aiguë/chronique | Retenus après recherche ; indice de nage (stroke index) écarté car contesté. |
+| 2026-12-07 | Pas de test CSS pour l'instant | Demande un test dédié. |
+| 2026-12-07 | FC affichée mais marquée « indicative » | Mesure au poignet peu fiable dans l'eau (deux groupes nets de séances à allure égale). |
+| 2026-12-07 | Séparation sources / format commun / KPIs, sans implémenter d'autre source | Rendre le projet partageable ; une seule source utilisée aujourd'hui. |
+| 2026-12-07 | uv, `pyproject.toml`, structure `src/`, pytest, ruff, CI GitHub Actions | Versions figées, tests et qualité du code automatisés. |
+| 2026-12-07 | Longueurs hors 1:20–4:00 /100 m ou hors crawl exclues | Longueurs mal détectées par la montre (ex. 14 s). |

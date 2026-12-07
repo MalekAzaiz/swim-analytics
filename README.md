@@ -80,3 +80,5 @@ Les KPIs et le dashboard n'ont rien à modifier.
 | `pyproject.toml` / `uv.lock` | dépendances et configuration (ruff, pytest) |
 | `lancer_dashboard.bat` | lancement en double-clic |
 | `data/` | exports Samsung Health (ignoré par git) |
+| `docs/` | feuille de route (`ROADMAP.md`) et journal des décisions du projet (`DECISIONS.md`) |
+| `journal/` | plan et journal d'entraînement personnels (ignoré par git) |
