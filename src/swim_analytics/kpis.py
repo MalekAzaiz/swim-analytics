@@ -19,6 +19,11 @@ def fmt_pace(sec) -> str:
 
 
 def best_split(durations: pd.Series, dist: int, pool: float = 25) -> float:
+    """Meilleur temps nagé (hors repos) sur `dist` mètres de longueurs **consécutives**.
+
+    `durations` suit l'ordre des longueurs ; une longueur rejetée doit valoir NaN : aucune fenêtre ne la
+    traverse, pour ne pas recoller des longueurs non consécutives.
+    """
     k = int(dist // pool)
     return durations.rolling(k).sum().min() if len(durations) >= k else np.nan
 
@@ -61,7 +66,7 @@ def compute(data: SwimData) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
             split_ratio=v.duration.iloc[half:].sum() / v.duration.iloc[:half].sum(),
         )
         for d in SPLITS:
-            out[f"best_{d}"] = best_split(v.duration.reset_index(drop=True), d, pool)
+            out[f"best_{d}"] = best_split(g.duration.where(g.valid).reset_index(drop=True), d, pool)
         return pd.Series(out)
 
     with np.errstate(invalid="ignore", divide="ignore"):  # séance sans longueur valide → NaN
@@ -157,15 +162,18 @@ def acwr(S: pd.DataFrame) -> pd.DataFrame:
 
     NaN tant qu'on n'a pas 28 jours d'historique. Repères usuels : 0,8–1,3 zone sûre, > 1,5 hausse brutale.
     """
-    d = acwr_daily(S, until_today=False).set_index("date")
+    d = acwr_daily(S).set_index("date")
     day = S.date.dt.normalize()
     return S.assign(**{c: d[c].reindex(day).values for c in ("acute_m", "chronic_m", "acwr")})
 
 
-def acwr_daily(S: pd.DataFrame, until_today: bool = True) -> pd.DataFrame:
-    """Série quotidienne de la charge aiguë/chronique, jusqu'à aujourd'hui (ou la dernière séance)."""
+def acwr_daily(S: pd.DataFrame, end: pd.Timestamp | None = None) -> pd.DataFrame:
+    """Série quotidienne de la charge aiguë/chronique, jusqu'à `end` (défaut : dernière séance).
+
+    Ne pas prolonger au-delà des données : les jours après l'export compteraient à tort comme 0 m nagé.
+    """
     daily = S.set_index(S.date.dt.normalize()).distance.groupby(level=0).sum()
-    end = max(pd.Timestamp.today().normalize(), daily.index.max()) if until_today else daily.index.max()
+    end = daily.index.max() if end is None else max(pd.Timestamp(end).normalize(), daily.index.max())
     daily = daily.reindex(pd.date_range(daily.index.min(), end, freq="D"), fill_value=0)
     acute = daily.rolling(ACUTE_DAYS, min_periods=1).sum()
     chronic = daily.rolling(CHRONIC_DAYS, min_periods=1).sum() / (CHRONIC_DAYS / ACUTE_DAYS)

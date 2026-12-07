@@ -61,10 +61,10 @@ def snapshot(all_sessions: pd.DataFrame, as_of: pd.Timestamp | None, min_distanc
         return {}
     snap = {r.label: recent_mean(S, r.col) for r in ROWS if r.col}
     snap["Meilleur 1500 m"] = S.best_1500.min()
-    # charge au jour du bilan (aujourd'hui, ou la date du bilan précédent), comme dans le dashboard
-    ac = acwr_daily(A).dropna(subset=["acwr"])
-    if as_of is not None:
-        ac = ac[ac.date <= as_of]
+    # charge à la date des données (dernière séance) ou à la date du bilan précédent : les jours sans séance
+    # jusqu'au bilan précédent sont connus (l'export les couvre), ceux après l'export ne le sont pas
+    end = None if as_of is None else min(as_of, all_sessions.date.max().normalize())
+    ac = acwr_daily(A, end=end).dropna(subset=["acwr"])
     snap["Charge aiguë / chronique"] = ac.acwr.iloc[-1] if len(ac) else np.nan
     snap["_sessions"], snap["_analysed"] = len(A), len(S)
     snap["_km"] = A.distance.sum() / 1000

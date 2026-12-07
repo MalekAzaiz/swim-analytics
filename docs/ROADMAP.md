@@ -8,6 +8,7 @@
   - ajouter un filtre de type sur les courbes de progression ;
   - ajouter des KPIs propres aux fractionnés : allure des répétitions, régularité entre répétitions, mouvements par longueur, récupération ;
   - ajouter une vue répétition par répétition dans l'onglet Détail.
+  - recaler la FC sur l'horloge de séance (`live_data_internal.elapsed_time`) plutôt que sur le premier relevé : écart de 1 à 3 s aujourd'hui (négligeable en continu), mais les pauses des fractionnés pourraient décaler la dérive allure/FC.
 
 ## Idées (non planifiées)
 

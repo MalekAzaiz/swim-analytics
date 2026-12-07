@@ -7,6 +7,7 @@ import pytest
 from swim_analytics.kpis import (
     SPLITS,
     acwr,
+    acwr_daily,
     analysed,
     best_split,
     compute,
@@ -201,3 +202,23 @@ def test_normalize_kpis_better_is_up():
     assert N.pace_100.tolist() == [0, 1, 0.5]  # allure la plus rapide (130) en haut
     assert N.dps.tolist() == pytest.approx([0, 1, 0.5])
     assert N.swolf.tolist() == [0.5] * 3  # constant
+
+
+def test_best_split_skips_windows_with_rejected_length():
+    s = pd.Series([30, 30, np.nan, 20, 20, 20, 20, 30])  # longueur rejetée en 3e position
+    assert best_split(s, 100) == 80  # seule fenêtre valide de 4 : les 4 × 20
+    assert pd.isna(best_split(pd.Series([20, np.nan, 20, 20, 20]), 100))
+
+
+def test_records_do_not_stitch_across_rejected_length():
+    d = [30.0] * 10 + [12.0] + [30.0] * 10  # 12 s = mal détectée, au milieu
+    S, _, _ = compute(swim(d))
+    assert pd.isna(S.iloc[0].best_400)  # 16 longueurs consécutives impossibles : 10 avant, 10 après
+    assert S.iloc[0].best_200 == pytest.approx(8 * 30)
+
+
+def test_acwr_daily_stops_at_last_session():
+    S = pd.DataFrame({"date": pd.to_datetime(["2026-11-01", "2026-12-01"]), "distance": 2000})
+    d = acwr_daily(S)
+    assert d.date.max() == pd.Timestamp("2026-12-01")
+    assert acwr_daily(S, end=pd.Timestamp("2026-12-05")).date.max() == pd.Timestamp("2026-12-05")

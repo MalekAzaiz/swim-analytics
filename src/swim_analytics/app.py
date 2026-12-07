@@ -149,7 +149,7 @@ with tab_key:
             delta_color="inverse",
             help="Ce qui décide ton temps de course. Haut du graphe = plus rapide.",
         )
-        st.caption(f"Meilleur 1500 m : **{fmt_pace(S.best_1500.min())}**")
+        st.caption(f"Meilleur 1500 m : **{fmt_pace(S.best_1500.min())}** (temps nagé, hors repos)")
         spark("pace_100", fmt_pace, True, "k_pace", pace=True)
     with c[1]:
         now, start = recent_vs_start("dps")
@@ -256,7 +256,11 @@ with tab_gen:
     )
     c[3].metric("SWOLF dernière séance", f"{last.swolf:.1f}", f"{last.swolf - first.swolf:+.1f}", delta_color="inverse")
     c[4].metric("Distance / mouvement", f"{last.dps:.2f} m", f"{last.dps - first.dps:+.2f}")
-    c[5].metric("Meilleur 1500 m", fmt_pace(S.best_1500.min()), help="Temps total, distance de natation du triathlon M")
+    c[5].metric(
+        "Meilleur 1500 m",
+        fmt_pace(S.best_1500.min()),
+        help="Temps nagé sur 1500 m de longueurs consécutives, hors repos (pas un temps de course).",
+    )
 
     # --- 1. Progression : KPIs au choix, superposés sur une échelle commune « mieux en haut » + cadence à côté
     st.subheader("Progression")
@@ -403,7 +407,8 @@ with tab_gen:
     fig.update_yaxes(ticksuffix=" pts")
     b.plotly_chart(fig, width="stretch", key="chart_dec")
     st.caption(
-        "Records : temps des longueurs consécutives (virages inclus), pas des efforts maximaux. "
+        "Records : temps nagé sur des longueurs consécutives (virages inclus, repos exclus, sans longueur "
+        "rejetée au milieu), pas des efforts maximaux. "
         "Vitesse = amplitude (distance par mouvement) + cadence (mouvements/min), en points qui s'additionnent ; "
         "un gain par l'amplitude est le marqueur de progrès technique le mieux établi."
     )

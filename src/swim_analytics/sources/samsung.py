@@ -30,7 +30,7 @@ def detect(path: Path) -> bool:
 
 def _json(export: Path, uid: str, name: str):
     f = next((export / "jsons" / "com.samsung.shealth.exercise").glob(f"*/{uid}.{name}.json"), None)
-    return json.load(open(f, encoding="utf-8")) if f else None
+    return json.loads(f.read_text(encoding="utf-8")) if f else None
 
 
 def read(export: Path) -> SwimData:
