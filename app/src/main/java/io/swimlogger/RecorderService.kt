@@ -12,6 +12,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -104,7 +105,7 @@ class RecorderService : Service(), SensorEventListener {
         }
 
         meta = JSONObject()
-            .put("app_version", "0.1")
+            .put("app_version", "0.2")
             .put("device_model", Build.MODEL)
             .put("device_manufacturer", Build.MANUFACTURER)
             .put("android_sdk", Build.VERSION.SDK_INT)
@@ -113,6 +114,7 @@ class RecorderService : Service(), SensorEventListener {
             .put("timezone", TimeZone.getDefault().id)
             .put("start_epoch_ms", startEpochMs)
             .put("start_elapsed_ns", startElapsed)
+            .put("battery_start_pct", battery())
             .put("requested_rate_hz", 1_000_000 / SAMPLING_US)
             .put("units", JSONObject().put("acc", "m/s2 (gravity included)")
                 .put("gyro", "rad/s").put("mag", "uT").put("hr", "bpm"))
@@ -163,6 +165,7 @@ class RecorderService : Service(), SensorEventListener {
                 meta.put("stop_epoch_ms", System.currentTimeMillis())
                     .put("stop_elapsed_ns", SystemClock.elapsedRealtimeNanos())
                     .put("stats", stats)
+                    .put("battery_end_pct", battery())
                     .put("completed", true)
                 writeMeta()
                 thread.quitSafely()
@@ -172,6 +175,10 @@ class RecorderService : Service(), SensorEventListener {
         wakeLock?.let { if (it.isHeld) it.release() }
         super.onDestroy()
     }
+
+    private fun battery(): Int =
+        (getSystemService(Context.BATTERY_SERVICE) as BatteryManager)
+            .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
 
     private fun writeMeta() = File(dir, "meta.json").writeText(meta.toString(2))
 

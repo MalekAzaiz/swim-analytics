@@ -26,6 +26,8 @@ Appli Wear OS minimale qui enregistre l'accéléromètre (gravité incluse, m/s�
 3. Activer le verrouillage eau. L'enregistrement continue écran éteint et appli quittée (notification « Enregistrement en cours »).
 4. Après la séance, rouvrir Swim Logger (via l'appli ou la notification) et appuyer sur **STOP**.
 
+Le niveau de batterie au START et au STOP est noté dans `meta.json` (`battery_start_pct`, `battery_end_pct`).
+
 Les données sont écrites toutes les 2 s : si l'appli est coupée, seules les 2 dernières secondes sont perdues (`completed: false` dans `meta.json`).
 
 ## 3. Récupérer et convertir
