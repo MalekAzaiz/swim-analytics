@@ -4,6 +4,17 @@
 
 Dashboard Streamlit pour suivre ses performances en natation piscine (25 m) à partir d'un export Samsung Health (Galaxy Watch).
 
+![Onglet Key metrics](docs/screenshots/key-metrics.png)
+
+<details><summary>Autres captures</summary>
+
+![Onglet Overview](docs/screenshots/overview.png)
+![Onglet Session detail](docs/screenshots/session-detail.png)
+
+</details>
+
+*Captures réalisées sur les données de démo synthétiques.*
+
 ## Essayer sans montre
 
 ```

@@ -197,8 +197,8 @@ with tab_key:
         help="Strokes per length: last quarter vs first. + = technique breaking down.",
     )
     c[2].metric(
-        "Stroke rate",
-        f"{S.stroke_rate.tail(3).mean():.1f} strokes/min",
+        "Stroke rate (/min)",
+        f"{S.stroke_rate.tail(3).mean():.1f}",
         f"{S.stroke_rate.tail(3).mean() - S.stroke_rate.head(3).mean():+.1f} vs start",
         delta_color="off",
         help="No better direction: read it together with distance per stroke.",
@@ -254,8 +254,8 @@ with tab_gen:
     c[0].metric("Sessions", len(S))
     c[1].metric("Total distance", f"{ALL.distance.sum() / 1000:.1f} km", help="All sessions, short ones included")
     c[2].metric(
-        "Last session pace",
-        fmt_pace(last.pace_100) + " /100m",
+        "Last session pace /100 m",
+        fmt_pace(last.pace_100),
         f"{last.pace_100 - first.pace_100:+.0f} s vs first",
         delta_color="inverse",
     )
@@ -381,9 +381,9 @@ with tab_gen:
             hoverinfo="skip",
         )
     fig.update_layout(
-        **{**LAYOUT, "height": 360},
+        **{**LAYOUT, "height": 360, "margin": dict(t=80, b=10, l=10, r=10)},
         title="Best times to date (pace /100 m) — ★ new record",
-        legend=dict(orientation="h", y=1.15, x=1, xanchor="right"),
+        legend=dict(orientation="h", y=1.0, yanchor="bottom", x=0),
     )
     a.plotly_chart(pace_axis(fig), width="stretch", key="chart_pr")
 
@@ -405,9 +405,9 @@ with tab_gen:
         )
     fig.add_hline(y=0, line_color=GREY, line_width=1)
     fig.update_layout(
-        **{**LAYOUT, "height": 360},
+        **{**LAYOUT, "height": 360, "margin": dict(t=80, b=10, l=10, r=10)},
         title="Where does speed come from? (pts ≈ % vs first session)",
-        legend=dict(orientation="h", y=1.15, x=1, xanchor="right"),
+        legend=dict(orientation="h", y=1.0, yanchor="bottom", x=0),
     )
     fig.update_yaxes(ticksuffix=" pts")
     b.plotly_chart(fig, width="stretch", key="chart_dec")
@@ -615,7 +615,7 @@ with tab_det:
     c[5].metric("Distance / stroke", f"{s.dps:.2f} m", f"{s.dps - avg.dps.mean():+.2f} vs avg")
     c = st.columns(6)
     c[0].metric("Strokes / length", f"{s.strokes:.1f}")
-    c[1].metric("Stroke rate", f"{s.stroke_rate:.1f} strokes/min")
+    c[1].metric("Stroke rate (/min)", f"{s.stroke_rate:.1f}")
     c[2].metric("Variability", f"{s.cv:.1%}", help="Standard deviation / mean of length times")
     c[3].metric("End-of-session pace drop", f"{s.fade:+.1%}", help="Last quarter vs first quarter (+ = slowing down)")
     c[4].metric("2nd half / 1st half", f"{s.split_ratio:.3f}", help="< 1: negative split (finishing faster)")
@@ -708,7 +708,8 @@ with tab_det:
         z = hr_zones(h, s.hr_max_user).reset_index()
         z.columns = ["Zone", "Minutes"]
         fig = px.bar(z, x="Minutes", y="Zone", orientation="h", title=f"Time per zone (max HR {s.hr_max_user:.0f})")
-        fig.update_traces(marker_color=ORANGE, texttemplate="%{x:.0f} min", textposition="outside")
+        fig.update_traces(marker_color=ORANGE, texttemplate="%{x:.0f} min", textposition="outside", cliponaxis=False)
+        fig.update_xaxes(range=[0, z.Minutes.max() * 1.25])
         fig.update_layout(height=300, margin=dict(t=40, b=10, l=10, r=10), yaxis_title=None, xaxis_title=None)
         b.plotly_chart(fig, width="stretch", key="chart13")
         c = st.columns(3)

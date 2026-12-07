@@ -40,7 +40,7 @@ def _sessions(rng: np.random.Generator) -> list[dict]:
                 pace_100=145 - 13 * progress + rng.normal(0, 2),  # s / 100 m
                 dps=1.55 + 0.25 * progress + rng.normal(0, 0.03),  # m / stroke
                 fade=0.02 + 0.04 * rng.random(),  # slowdown at the end of the session
-                hr_base=rng.normal(140, 6),
+                hr_base=rng.normal(118, 5),
                 misdetected=rng.random() < 0.25,
             )
         )
@@ -67,7 +67,7 @@ def _lengths(s: dict, rng: np.random.Generator) -> list[dict]:
 def _heart_rate(s: dict, lengths: list[dict], t0_ms: int, rng: np.random.Generator) -> list[dict]:
     total = int(sum(ln["duration"] for ln in lengths) / 1000)
     t = np.arange(0, total, 1)
-    hr = s["hr_base"] + 30 * (1 - np.exp(-t / 300)) + 8 * t / total + rng.normal(0, 2, len(t))
+    hr = s["hr_base"] + 25 * (1 - np.exp(-t / 300)) + 6 * t / total + rng.normal(0, 2, len(t))
     return [{"heart_rate": round(float(h)), "start_time": t0_ms + int(ti * 1000)} for ti, h in zip(t, hr, strict=True)]
 
 
