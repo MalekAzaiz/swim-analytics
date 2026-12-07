@@ -29,6 +29,13 @@ With no export in `data/`, the dashboard generates and shows **synthetic demo da
 
 On [share.streamlit.io](https://share.streamlit.io): *Create app* → repository `MalekAzaiz/swim-analytics`, branch `main`, main file `src/swim_analytics/app.py`, **Python 3.13** (advanced settings). `requirements.txt` installs the project; with no `data/` folder online, the app runs on the demo data.
 
+Live at **https://swim-analytics.streamlit.app/**. How updates work:
+
+- every push to `main` redeploys the app automatically: about a minute for a code change, 2–3 minutes when dependencies change (full reinstall); other branches and local commits do not affect it;
+- the CI does **not** gate the deployment: both run in parallel, so broken code pushed to `main` goes live even if the tests fail. Run `uv run pytest` and the app locally before pushing, and use a separate branch for larger changes;
+- online, the app always shows the demo data (`data/` is not in the repository); changing the demo generator changes what visitors see;
+- *Manage app* (bottom right of the app, when signed in) shows the server logs and can restart the app; a free app sleeps after a few days without visits and takes ~30 s to wake up.
+
 ## Getting started
 
 1. In the Samsung Health app: *Settings → Download personal data*.
