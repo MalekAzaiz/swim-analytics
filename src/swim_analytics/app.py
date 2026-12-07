@@ -6,7 +6,10 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from swim_analytics.data import SPLITS, fmt_pace, hr_decoupling, hr_zones, latest_export, load
+from swim_analytics import sources
+from swim_analytics.kpis import MAX_PACE_S, MIN_PACE_S, SPLITS, compute, fmt_pace, hr_decoupling, hr_zones
+
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"  # racine du projet
 
 st.set_page_config(page_title="Natation — analyse", page_icon="🏊", layout="wide")
 BLUE, ORANGE, GREY = "#2563eb", "#ea580c", "#9ca3af"
@@ -15,13 +18,13 @@ HR_NOTE = "⚠️ FC mesurée au poignet dans l'eau : **indicative**, souvent pe
 
 @st.cache_data
 def get_data(path: str, mtime: float):
-    return load(Path(path))
+    return compute(sources.read(Path(path)))
 
 
-export = latest_export()
+export = sources.latest_export(DATA_DIR)
 S, L, HR = get_data(str(export), export.stat().st_mtime)
-st.sidebar.caption(f"Export lu : `{export.name}`")
-st.sidebar.caption(f"{len(S)} séances · longueurs hors {20}–{60} s exclues des calculs")
+st.sidebar.caption(f"Source : {sources.detect(export).NAME} · export `{export.name}`")
+st.sidebar.caption(f"{len(S)} séances · longueurs hors {fmt_pace(MIN_PACE_S)}–{fmt_pace(MAX_PACE_S)} /100 m exclues")
 
 
 def pace_axis(fig, row=None):
@@ -68,7 +71,9 @@ with tab_gen:
         key="chart1",
     )
     b.plotly_chart(
-        trend(S, "swolf", "SWOLF moyen (temps + mouvements / 25 m) — plus bas = mieux"), width="stretch", key="chart2"
+        trend(S, "swolf", "SWOLF moyen (temps + mouvements par longueur) — plus bas = mieux"),
+        width="stretch",
+        key="chart2",
     )
     a, b = st.columns(2)
     a.plotly_chart(trend(S, "dps", "Distance par mouvement (m) — glisse"), width="stretch", key="chart3")
@@ -230,8 +235,9 @@ with tab_det:
     fig.update_yaxes(range=[v.strokes.min() - 2, v.strokes.max() + 1])
     a.plotly_chart(fig, width="stretch", key="chart10")
 
-    sp = v.assign(bloc=(v.n - 1) // 4 + 1).groupby("bloc").agg(t=("duration", "sum"), k=("n", "size"))
-    sp = sp[sp.k == 4]
+    per100 = max(int(100 // s.pool), 1)  # longueurs par 100 m
+    sp = v.assign(bloc=(v.n - 1) // per100 + 1).groupby("bloc").agg(t=("duration", "sum"), k=("n", "size"))
+    sp = sp[sp.k == per100]
     fig = px.bar(sp.reset_index(), x="bloc", y="t", title="Temps par 100 m (splits)")
     fig.update_traces(
         marker_color=BLUE,

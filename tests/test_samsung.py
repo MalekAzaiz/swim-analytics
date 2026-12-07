@@ -1,4 +1,4 @@
-"""Tests des calculs sur un mini-export Samsung Health synthétique."""
+"""Tests de la source Samsung Health sur un mini-export synthétique."""
 
 import json
 import os
@@ -7,13 +7,14 @@ import time
 import pandas as pd
 import pytest
 
-from swim_analytics.data import best_split, fmt_pace, hr_zones, latest_export, load
+from swim_analytics import sources
+from swim_analytics.sources import samsung
 
 P = "com.samsung.health.exercise."
 UID = "abc-123"
 
 
-def make_export(root, name="export", durations=None, strokes=14):
+def make_export(root, name="export", durations=None, strokes=14, stroke_type="Freestyle"):
     durations = durations or [30.0] * 40
     d = root / name
     js = d / "jsons" / "com.samsung.shealth.exercise" / "a"
@@ -34,7 +35,7 @@ def make_export(root, name="export", durations=None, strokes=14):
             "duration": int(x * 1000),
             "interval": 1,
             "stroke_count": strokes,
-            "stroke_type": "Freestyle",
+            "stroke_type": stroke_type,
             "resting_time": 0,
         }
         for x in durations
@@ -46,39 +47,32 @@ def make_export(root, name="export", durations=None, strokes=14):
     return d
 
 
-def test_fmt_pace():
-    assert fmt_pace(135) == "2:15"
-    assert fmt_pace(59.6) == "1:00"
-    assert fmt_pace(None) == "–"
-
-
-def test_best_split():
-    s = pd.Series([30, 30, 20, 20, 20, 20, 30])
-    assert best_split(s, 100) == 80
-    assert pd.isna(best_split(s, 400))
-
-
-def test_load_kpis(tmp_path):
-    S, L, HR = load(make_export(tmp_path))
-    s = S.iloc[0]
-    assert s.distance == 1000
-    assert s.pace_100 == pytest.approx(120)
-    assert s.swolf == pytest.approx(44)
-    assert s.dps == pytest.approx(25 / 14)
-    assert s.stroke_rate == pytest.approx(28)
+def test_read_produces_common_format(tmp_path):
+    data = sources.read(make_export(tmp_path))  # read() valide le schéma
+    s = data.sessions.iloc[0]
+    assert s.session == "2026-12-01 10:00"
+    assert s.pool == 25
     assert s.hr_max_user == 200
-    assert len(HR) == 1200
+    assert len(data.lengths) == 40
+    assert data.lengths.t_start.iloc[1] == pytest.approx(30)
+    assert set(data.lengths.stroke_type) == {"freestyle"}
+    assert len(data.hr) == 1200
 
 
-def test_bad_lengths_excluded(tmp_path):
-    S, L, _ = load(make_export(tmp_path, durations=[30.0] * 38 + [12.0, 90.0]))
-    assert S.iloc[0].rejected == 2
-    assert S.iloc[0].pace_100 == pytest.approx(120)
+def test_stroke_types_normalized(tmp_path):
+    data = sources.read(make_export(tmp_path, stroke_type="Kickboard"))
+    assert set(data.lengths.stroke_type) == {"kick"}
 
 
-def test_fade_positive_when_slowing(tmp_path):
-    S, _, _ = load(make_export(tmp_path, durations=[30.0] * 20 + [33.0] * 20))
-    assert S.iloc[0].fade == pytest.approx(0.1)
+def test_short_sessions_skipped(tmp_path):
+    data = samsung.read(make_export(tmp_path, durations=[30.0] * 5))
+    assert data.sessions.empty
+
+
+def test_detect(tmp_path):
+    (tmp_path / "other").mkdir()
+    assert sources.detect(make_export(tmp_path)) is samsung
+    assert sources.detect(tmp_path / "other") is None
 
 
 def test_latest_export(tmp_path):
@@ -88,11 +82,9 @@ def test_latest_export(tmp_path):
     now = time.time()
     os.utime(old, (now - 100, now - 100))
     os.utime(new, (now, now))
-    assert latest_export(tmp_path) == new
+    assert sources.latest_export(tmp_path) == new
 
 
-def test_hr_zones_sum(tmp_path):
-    hr = pd.DataFrame({"t": range(0, 600), "heart_rate": [170] * 600})
-    z = hr_zones(hr, 200)
-    assert z.sum() == pytest.approx(599 / 60)
-    assert z["Z4 80-90%"] == pytest.approx(599 / 60)
+def test_latest_export_none(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        sources.latest_export(tmp_path)

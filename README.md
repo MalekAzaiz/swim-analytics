@@ -44,17 +44,36 @@ Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** 
 ## Notes sur les données
 
 - Seules les séances de natation piscine (`exercise_type = 14001`) avec au moins 10 longueurs sont prises en compte.
-- Les longueurs de moins de 20 s ou de plus de 60 s, ou qui ne sont pas en crawl, sont considérées comme mal détectées et exclues des calculs.
+- Les longueurs d'allure hors 1:20–4:00 /100 m (soit 20–60 s en bassin de 25 m), ou qui ne sont pas en crawl, sont considérées comme mal détectées et exclues des calculs.
 - La fréquence cardiaque mesurée au poignet dans l'eau est **indicative** : elle est souvent peu fiable.
 - L'export ne contient pas les données brutes de l'accéléromètre ni du gyroscope.
+
+## Ajouter une source (Apple, Garmin/FIT…)
+
+```
+sources/samsung.py ─┐
+sources/<autre>.py ─┼─► SwimData (schema.py) ─► kpis.py ─► app.py
+                    ┘
+```
+
+1. Créer `src/swim_analytics/sources/<plateforme>.py` avec :
+   - `NAME` : nom affiché ;
+   - `detect(path) -> bool` : reconnaît un export de cette plateforme ;
+   - `read(path) -> SwimData` : produit les trois tableaux décrits dans `schema.py`, avec les types de nage normalisés (`freestyle`, `kick`…).
+2. L'ajouter à `SOURCES` dans `sources/__init__.py`.
+3. Ajouter un test `tests/test_<plateforme>.py` sur un mini-export synthétique.
+
+Les KPIs et le dashboard n'ont rien à modifier.
 
 ## Structure
 
 | Fichier | Rôle |
 |---|---|
-| `src/swim_analytics/data.py` | lecture de l'export et calcul des KPIs |
+| `src/swim_analytics/schema.py` | format commun des données (séances, longueurs, FC) |
+| `src/swim_analytics/sources/` | une lecture par plateforme (`samsung.py`) + détection automatique |
+| `src/swim_analytics/kpis.py` | calcul des KPIs, indépendant de la source |
 | `src/swim_analytics/app.py` | interface Streamlit |
-| `tests/` | tests sur un mini-export synthétique |
+| `tests/` | tests des KPIs (format commun) et de la source Samsung (mini-export synthétique) |
 | `pyproject.toml` / `uv.lock` | dépendances et configuration (ruff, pytest) |
 | `lancer_dashboard.bat` | lancement en double-clic |
 | `data/` | exports Samsung Health (ignoré par git) |
