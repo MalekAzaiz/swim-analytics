@@ -4,7 +4,18 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from swim_analytics.kpis import best_split, compute, fmt_pace, hr_zones
+from swim_analytics.kpis import (
+    SPLITS,
+    acwr,
+    analysed,
+    best_split,
+    compute,
+    fmt_pace,
+    hr_zones,
+    normalize_kpis,
+    pr_progression,
+    speed_decomposition,
+)
 from swim_analytics.schema import SwimData, empty_hr
 
 
@@ -108,3 +119,85 @@ def test_schema_rejects_missing_columns():
 def test_schema_rejects_unknown_stroke():
     with pytest.raises(ValueError, match="non normalisés"):
         swim([30.0] * 40, stroke_type="Freestyle")
+
+
+def test_stroke_fade():
+    data = swim([30.0] * 40)
+    data.lengths.loc[30:, "strokes"] = 16  # dernier quart : 16 au lieu de 14
+    S, _, _ = compute(data)
+    assert S.iloc[0].stroke_fade == pytest.approx(16 / 14 - 1)
+
+
+def test_speed_is_rate_times_amplitude():
+    S, _, _ = compute(swim([30.0] * 40))
+    s = S.iloc[0]
+    assert s.speed_v == pytest.approx(s.sr_v * s.dpm_v)
+    assert s.speed_v == pytest.approx(50)
+
+
+def test_speed_decomposition_sums():
+    S = pd.DataFrame({"speed_v": [50.0, 50.0, 55.0], "sr_v": [28.0, 24.0, 28.0], "dpm_v": [50 / 28, 50 / 24, 55 / 28]})
+    D = speed_decomposition(S)
+    assert D.gain_speed.iloc[1] == pytest.approx(0)
+    assert D.gain_dps.iloc[1] == pytest.approx(np.log(28 / 24))  # même vitesse, plus d'amplitude
+    assert D.gain_sr.iloc[1] == pytest.approx(-np.log(28 / 24))
+    assert (D.gain_dps + D.gain_sr).iloc[2] == pytest.approx(D.gain_speed.iloc[2])
+
+
+def test_pr_progression():
+    S = pd.DataFrame({f"best_{d}": [np.nan] * 4 for d in SPLITS})
+    S["best_100"] = [120.0, 125.0, 118.0, np.nan]
+    P = pr_progression(S)
+    assert P.pr_100.tolist()[:3] == [120, 120, 118]
+    assert P.is_pr_100.tolist() == [True, False, True, False]
+
+
+def sessions_on(days, dist=2000):
+    return pd.DataFrame({"date": pd.to_datetime(days), "distance": dist})
+
+
+def test_acwr_needs_28_days():
+    S = acwr(sessions_on(["2026-11-01", "2026-11-10"]))
+    assert S.acwr.isna().all()
+
+
+def test_acwr_steady_load_is_one():
+    days = pd.date_range("2026-10-01", periods=10, freq="7D")  # 1 séance / semaine
+    S = acwr(sessions_on(days))
+    assert S.acwr.iloc[-1] == pytest.approx(1)
+    assert S.acute_m.iloc[-1] == 2000
+
+
+def test_acwr_spike():
+    days = list(pd.date_range("2026-10-01", periods=5, freq="7D")) + list(pd.date_range("2026-11-02", periods=3))
+    S = acwr(sessions_on(days))
+    # au 04/11 — 7 derniers jours : 29/10 + 02, 03, 04/11 = 8000 m
+    # 28 derniers jours : 08, 15, 22, 29/10 + 3 séances = 14000 m → 3500 m/semaine
+    assert S.acute_m.iloc[-1] == 8000
+    assert S.acwr.iloc[-1] == pytest.approx(8000 / 3500)
+
+
+def test_analysed_filters_and_rebases():
+    S = pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2026-11-01", "2026-11-02", "2026-11-03"]),
+            "distance": [850, 2000, 2000],
+            "speed_v": [60.0, 50.0, 55.0],
+            "sr_v": [30.0, 28.0, 28.0],
+            "dpm_v": [2.0, 50 / 28, 55 / 28],
+            **{f"best_{d}": [100.0, 120.0, 118.0] for d in SPLITS},
+        }
+    )
+    A = analysed(S, 1500)
+    assert A.distance.tolist() == [2000, 2000]
+    assert A.gain_speed.iloc[0] == 0  # référence = 1re séance retenue, pas la courte
+    assert A.is_pr_100.tolist() == [True, True]  # le 100 m rapide de la séance courte ne compte pas
+    assert analysed(S, 5000).empty
+
+
+def test_normalize_kpis_better_is_up():
+    S = pd.DataFrame({"pace_100": [140.0, 130.0, 135.0], "dps": [1.6, 1.8, 1.7], "swolf": [48.0, 48.0, 48.0]})
+    N = normalize_kpis(S, ["pace_100", "dps", "swolf"])
+    assert N.pace_100.tolist() == [0, 1, 0.5]  # allure la plus rapide (130) en haut
+    assert N.dps.tolist() == pytest.approx([0, 1, 0.5])
+    assert N.swolf.tolist() == [0.5] * 3  # constant

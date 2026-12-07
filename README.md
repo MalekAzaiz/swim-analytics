@@ -32,8 +32,10 @@ Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** 
 
 **Onglet Général**, comparaison des séances :
 - allure moyenne /100 m, SWOLF, distance par mouvement, fréquence de nage (mouvements/min) ;
-- volume hebdomadaire, perte d'allure en fin de séance ;
-- records sur 100 / 200 / 400 / 1000 m (meilleures longueurs consécutives) ;
+- volume hebdomadaire, perte d'allure et fatigue technique (mouvements) en fin de séance ;
+- décomposition de la vitesse : part due à l'amplitude (distance par mouvement) et à la cadence ;
+- records sur 100 / 200 / 400 / 1000 / 1500 m (meilleures longueurs consécutives) et leur progression ;
+- charge aiguë / chronique (volume 7 j ÷ moyenne hebdo 28 j) avec zone sûre 0,8–1,3 ;
 - tableau de toutes les séances.
 
 **Onglet Détail séance** :
@@ -43,6 +45,7 @@ Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** 
 
 ## Notes sur les données
 
+- Seuil de distance réglable dans la barre latérale (1500 m par défaut, distance du triathlon M) : les séances plus courtes sont exclues des comparaisons et des records, mais comptent dans le volume et la charge.
 - Seules les séances de natation piscine (`exercise_type = 14001`) avec au moins 10 longueurs sont prises en compte.
 - Les longueurs d'allure hors 1:20–4:00 /100 m (soit 20–60 s en bassin de 25 m), ou qui ne sont pas en crawl, sont considérées comme mal détectées et exclues des calculs.
 - La fréquence cardiaque mesurée au poignet dans l'eau est **indicative** : elle est souvent peu fiable.
