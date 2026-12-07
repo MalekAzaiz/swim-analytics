@@ -81,4 +81,4 @@ Les KPIs et le dashboard n'ont rien à modifier.
 | `lancer_dashboard.bat` | lancement en double-clic |
 | `data/` | exports Samsung Health (ignoré par git) |
 | `docs/` | feuille de route (`ROADMAP.md`) et journal des décisions du projet (`DECISIONS.md`) |
-| `journal/` | plan d'entraînement en cours et bilans datés (`bilans/AAAA-MM-JJ.md`), personnels (ignoré par git) |
+| `journal/` | plan d'entraînement et bilans datés : seuls les modèles sont versionnés, le contenu personnel est ignoré (voir `journal/README.md`) |

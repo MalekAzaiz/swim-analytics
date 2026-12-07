@@ -3,4 +3,10 @@ data/
 __pycache__/
 .ruff_cache/
 .pytest_cache/
-journal/
+# journal : seuls le README et les modèles sont versionnés
+journal/*
+!journal/README.md
+!journal/PLAN.modele.md
+!journal/bilans/
+journal/bilans/*
+!journal/bilans/_MODELE.md
