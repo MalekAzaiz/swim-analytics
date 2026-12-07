@@ -85,11 +85,11 @@ def compute(data: SwimData) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 # Indicateurs de progression : colonne -> (libellé, sens du « mieux » : "low" = plus bas est meilleur, sinon "high").
 # La fréquence de nage n'y est pas : elle n'a pas de meilleur sens.
 PROGRESS_KPIS = {
-    "pace_100": ("Allure /100 m", "low"),
+    "pace_100": ("Pace /100 m", "low"),
     "swolf": ("SWOLF", "low"),
-    "dps": ("Distance par mouvement", "high"),
-    "fade": ("Perte d'allure fin de séance", "low"),
-    "stroke_fade": ("Fatigue technique", "low"),
+    "dps": ("Distance per stroke", "high"),
+    "fade": ("End-of-session pace drop", "low"),
+    "stroke_fade": ("Technique fatigue", "low"),
 }
 
 

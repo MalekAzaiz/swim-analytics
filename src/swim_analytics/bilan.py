@@ -1,6 +1,6 @@
 """Commande `swim-bilan` : chiffres clés à date, comparés au bilan précédent, prêts à coller dans un bilan.
 
-Les chiffres sont calculés comme dans l'onglet « Essentiel » du dashboard (moyenne des 3 dernières séances
+Les chiffres sont calculés comme dans l'onglet « Key metrics » du dashboard (moyenne des 3 dernières séances
 analysées). Pour comparer, les mêmes chiffres sont recalculés à la date du bilan précédent, à partir des mêmes
 données : rien n'est relu dans les fichiers markdown.
 """

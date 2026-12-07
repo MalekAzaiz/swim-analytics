@@ -34,14 +34,12 @@ Continuous integration (GitHub Actions) runs ruff and pytest on every push and p
 
 ## Dashboard
 
-> The user interface is in French.
-
-**Essentiel tab** — what matters for the 1500 m goal (mean of the last 3 sessions vs the first 3):
+**Key metrics tab** — what matters for the 1500 m goal (mean of the last 3 sessions vs the first 3):
 - key metrics: average pace per 100 m (and best 1500 m), distance per stroke, pace drop at the end of the session;
 - useful context: speed breakdown, technique fatigue, stroke rate, acute:chronic workload ratio;
 - secondary: SWOLF, 100 m and 400 m records, average heart rate (indicative only).
 
-**Général tab** — comparison across sessions:
+**Overview tab** — comparison across sessions:
 - progress chart: pick any metrics (pace, SWOLF, distance per stroke, pace drop, technique fatigue); each is rescaled so that *up = better*, with optional moving average;
 - stroke rate on its own chart (it has no "better" direction);
 - speed breakdown: share of the speed change due to stroke length vs stroke rate (log-additive points);
@@ -49,7 +47,7 @@ Continuous integration (GitHub Actions) runs ruff and pytest on every push and p
 - weekly volume and acute:chronic workload ratio (7-day volume ÷ 28-day weekly average, safe zone 0.8–1.3);
 - heart rate vs pace by quadrant (indicative), session table.
 
-**Détail séance tab** — one session:
+**Session detail tab** — one session:
 - metrics vs the average of the other sessions: variability, pace drop, second half / first half ratio, technique fatigue;
 - pace and strokes per length, 100 m splits;
 - heart rate: curve, zones, pace/HR decoupling.
@@ -60,7 +58,7 @@ Two separate pieces:
 
 | | What | Role |
 |---|---|---|
-| `swim-bilan` | Python command (tested) | computes the key metrics (same as the Essentiel tab) and compares them with the previous review |
+| `swim-bilan` | Python command (tested) | computes the key metrics (same as the Key metrics tab) and compares them with the previous review |
 | `bilan-natation` | Claude Code skill (`.claude/skills/bilan-natation/`) | review procedure: metrics, how the swimmer feels, check against the plan, proposed adjustments, writing the training log |
 
 **Running a review:**

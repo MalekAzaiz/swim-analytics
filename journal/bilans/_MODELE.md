@@ -1,7 +1,7 @@
 # Bilan du JJ/MM/AAAA — titre court
 
 **Données** : export du JJ/MM · N séances (… → …) · X km au total · séances ≥ 1500 m analysées (N).
-Valeurs = moyenne des 3 dernières séances analysées (onglet « Essentiel » du dashboard).
+Valeurs = moyenne des 3 dernières séances analysées (onglet « Key metrics » du dashboard).
 
 ## 1. Chiffres clés
 

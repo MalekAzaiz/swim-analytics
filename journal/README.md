@@ -14,7 +14,7 @@ journal/
 
 1. Copier `PLAN.modele.md` en `PLAN.md` et le remplir.
 2. À chaque point d'étape, copier `bilans/_MODELE.md` en `bilans/AAAA-MM-JJ.md` :
-   - **Chiffres clés** relevés dans l'onglet « Essentiel » du dashboard (moyenne des 3 dernières séances), comparés au bilan précédent ;
+   - **Chiffres clés** relevés dans l'onglet « Key metrics » du dashboard (moyenne des 3 dernières séances), comparés au bilan précédent ;
    - **Constats** ;
    - **Décisions** : si le plan change, nouvelle version dans `PLAN.md` et une ligne dans son « Historique du plan » ;
    - **Prochain point**.

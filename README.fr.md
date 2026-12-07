@@ -32,12 +32,14 @@ Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** 
 
 ## Contenu du dashboard
 
-**Onglet Essentiel**, pour l'objectif triathlon M (moyenne des 3 dernières séances vs des 3 premières) :
+> L'interface du dashboard est en anglais.
+
+**Onglet Key metrics**, pour l'objectif triathlon M (moyenne des 3 dernières séances vs des 3 premières) :
 - essentiels : allure moyenne /100 m (et meilleur 1500 m), distance par mouvement, perte d'allure en fin de séance ;
 - utiles : décomposition de la vitesse, fatigue technique, fréquence de nage, charge aiguë / chronique ;
 - secondaires : SWOLF, records 100 et 400 m, FC moyenne (indicative).
 
-**Onglet Général**, comparaison des séances :
+**Onglet Overview**, comparaison des séances :
 - allure moyenne /100 m, SWOLF, distance par mouvement, fréquence de nage (mouvements/min) ;
 - volume hebdomadaire, perte d'allure et fatigue technique (mouvements) en fin de séance ;
 - décomposition de la vitesse : part due à l'amplitude (distance par mouvement) et à la cadence ;
@@ -45,7 +47,7 @@ Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** 
 - charge aiguë / chronique (volume 7 j ÷ moyenne hebdo 28 j) avec zone sûre 0,8–1,3 ;
 - tableau de toutes les séances.
 
-**Onglet Détail séance** :
+**Onglet Session detail** :
 - KPIs comparés à la moyenne des autres séances : irrégularité, perte d'allure en fin de séance, rapport 2e moitié / 1re moitié ;
 - allure et mouvements par longueur, temps par 100 m ;
 - fréquence cardiaque : courbe, zones, dérive allure/FC.
@@ -56,7 +58,7 @@ Deux pièces, à ne pas confondre :
 
 | | Quoi | Rôle |
 |---|---|---|
-| `swim-bilan` | commande Python (testée) | calcule les chiffres clés, identiques à l'onglet Essentiel, et les compare au bilan précédent |
+| `swim-bilan` | commande Python (testée) | calcule les chiffres clés, identiques à l'onglet Key metrics, et les compare au bilan précédent |
 | `bilan-natation` | skill Claude Code (`.claude/skills/bilan-natation/`) | procédure du bilan : chiffres, ressenti, analyse du plan, ajustements proposés, écriture du journal |
 
 **Faire un bilan** :
