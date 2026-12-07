@@ -2,6 +2,8 @@
 
 [English](README.md) · **Français**
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://swim-analytics.streamlit.app)
+
 Dashboard Streamlit pour suivre ses performances en natation piscine (25 m) à partir d'un export Samsung Health (Galaxy Watch).
 
 ![Onglet Key metrics](docs/screenshots/key-metrics.png)

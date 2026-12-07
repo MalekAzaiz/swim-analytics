@@ -2,6 +2,8 @@
 
 **English** · [Français](README.fr.md)
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://swim-analytics.streamlit.app)
+
 A Streamlit dashboard to track pool swimming performance (25 m or 50 m pools) from a Samsung Health export (Galaxy Watch), built around a concrete goal: the swim leg of an Olympic-distance triathlon (1500 m).
 
 ![Key metrics tab](docs/screenshots/key-metrics.png)
