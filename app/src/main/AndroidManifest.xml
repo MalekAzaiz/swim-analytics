@@ -11,8 +11,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
-        android:label="Swim Logger"
-        android:icon="@android:drawable/ic_media_play"
+        android:label="Motion Logger"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.DeviceDefault">
 
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />

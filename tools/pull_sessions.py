@@ -1,18 +1,23 @@
-"""Pull Swim Logger sessions from the watch (ADB) and convert them to Parquet.
+"""Pull Motion Logger sessions from the watch (ADB) and convert them to Parquet.
+
+Data lives outside the repo, in $TRAINING_DATA_DIR (default: ~/TrainingData):
+    raw/watch/<session>/      CSVs + meta.json exactly as recorded on the watch
+    raw/samsung/<export>/     Samsung Health exports (see trim_samsung.py)
+    processed/parquet/        <session>.parquet, <session>_hr.parquet, <session>_baro.parquet
 
 Usage:
     python tools/pull_sessions.py                 # pull new sessions + convert
-    python tools/pull_sessions.py --no-pull       # only convert what is already in data/raw
+    python tools/pull_sessions.py --no-pull       # only convert what is already in raw/watch
     python tools/pull_sessions.py --serial 192.168.1.20:41234
 
-Output per session (data/parquet/<session>.parquet):
+Output per session (processed/parquet/<session>.parquet):
     imu table at the accelerometer timestamps:
-        t_ns, t_epoch_ns, ax, ay, az, gx, gy, gz, mx, my, mz
-    gyro/mag are matched to the nearest accelerometer timestamp (no resampling),
+        t_ns, t_epoch_ns, ax, ay, az, gx, gy, gz, mx, my, mz, qx, qy, qz, qw
+    gyro/mag/rotation are matched to the nearest accelerometer timestamp (no resampling),
     within --tolerance-ms (default 15 ms); otherwise NaN.
     The session meta.json is stored in the Parquet file metadata (key b"swimlogger_meta").
-Heart rate goes to data/parquet/<session>_hr.parquet (t_ns, t_epoch_ns, bpm, accuracy).
-Raw CSVs stay in data/raw/<session>/.
+Heart rate goes to <session>_hr.parquet (t_ns, t_epoch_ns, bpm, accuracy),
+the barometer to <session>_baro.parquet (t_ns, t_epoch_ns, hpa).
 """
 from __future__ import annotations
 
@@ -28,11 +33,11 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-PKG = "io.swimlogger"
+PKG = "io.swimlogger"  # kept from v0.1 so existing installs and data carry over
 REMOTE = f"/sdcard/Android/data/{PKG}/files/sessions"
-ROOT = Path(__file__).resolve().parent.parent
-RAW = ROOT / "data" / "raw"
-OUT = ROOT / "data" / "parquet"
+DATA = Path(os.environ.get("TRAINING_DATA_DIR", Path.home() / "TrainingData"))
+RAW = DATA / "raw" / "watch"
+OUT = DATA / "processed" / "parquet"
 
 
 def find_adb() -> str:
@@ -77,15 +82,19 @@ def read_xyz(path: Path, prefix: str) -> pd.DataFrame:
     return df.rename(columns={"x": f"{prefix}x", "y": f"{prefix}y", "z": f"{prefix}z"}).sort_values("t_ns")
 
 
+def has_rows(f: Path) -> bool:
+    return f.exists() and f.stat().st_size > 20
+
+
 def convert(session: Path, tol_ms: float) -> None:
     meta = json.loads((session / "meta.json").read_text())
     offset = meta["start_epoch_ms"] * 1_000_000 - meta["start_elapsed_ns"]
     tol = int(tol_ms * 1e6)
 
     imu = read_xyz(session / "acc.csv", "a")
-    for name, prefix in (("gyro", "g"), ("mag", "m")):
+    for name, prefix in (("gyro", "g"), ("mag", "m"), ("rot", "")):
         f = session / f"{name}.csv"
-        if f.exists() and f.stat().st_size > 20:
+        if has_rows(f):
             imu = pd.merge_asof(imu, read_xyz(f, prefix), on="t_ns", direction="nearest", tolerance=tol)
     imu.insert(1, "t_epoch_ns", imu["t_ns"] + offset)
 
@@ -98,11 +107,12 @@ def convert(session: Path, tol_ms: float) -> None:
                                            b"swimlogger_meta": json.dumps(meta).encode()})
     pq.write_table(table, OUT / f"{session.name}.parquet", compression="zstd")
 
-    hr_f = session / "hr.csv"
-    if hr_f.exists() and hr_f.stat().st_size > 20:
-        hr = pd.read_csv(hr_f, dtype={"t_ns": "int64"})
-        hr.insert(1, "t_epoch_ns", hr["t_ns"] + offset)
-        hr.to_parquet(OUT / f"{session.name}_hr.parquet", index=False)
+    for name in ("hr", "baro"):
+        f = session / f"{name}.csv"
+        if has_rows(f):
+            df = pd.read_csv(f, dtype={"t_ns": "int64"})
+            df.insert(1, "t_epoch_ns", df["t_ns"] + offset)
+            df.to_parquet(OUT / f"{session.name}_{name}.parquet", index=False)
 
     dur = (imu["t_ns"].iloc[-1] - imu["t_ns"].iloc[0]) / 1e9 if len(imu) > 1 else 0
     gaps = imu["t_ns"].diff().dropna() / 1e6

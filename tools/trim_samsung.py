@@ -1,13 +1,14 @@
-"""Trim Swim Logger sessions to the matching Samsung Health pool-swim workout.
+"""Trim Motion Logger sessions to the matching Samsung Health workout.
 
 Usage:
-    python tools/trim_samsung.py <samsung_export_dir>            # all sessions in data/parquet
+    python tools/trim_samsung.py                       # latest export in raw/samsung/
     python tools/trim_samsung.py <samsung_export_dir> --margin-s 10
 
-For each data/parquet/<session>.parquet, finds the Samsung pool-swim workout (type 14001)
-that overlaps it in time (Samsung start_time/end_time are UTC, like t_epoch_ns) and writes:
-    data/trimmed/<session>.parquet         IMU rows within [start - margin, end + margin]
-    data/trimmed/<session>_lengths.csv     Samsung lengths with estimated epoch start/end
+For each processed/parquet/<session>.parquet, finds the Samsung workout of the same activity
+(meta.json "activity": swim -> pool swim 14001, run -> 1002, bike -> 11007; sessions without
+it are swims) that overlaps it in time (Samsung start/end are UTC, like t_epoch_ns) and writes:
+    processed/trimmed/<session>.parquet         IMU rows within [start - margin, end + margin]
+    processed/trimmed/<session>_lengths.csv     swims only: Samsung lengths, estimated epoch start/end
 
 Caveat: Samsung only gives each length's duration and resting time, not its clock time.
 Length times are estimated by accumulating them from the workout start; if the workout
@@ -18,22 +19,24 @@ from __future__ import annotations
 import argparse
 import glob
 import json
+import os
 from pathlib import Path
 
 import pandas as pd
 import pyarrow.parquet as pq
 
 P = "com.samsung.health.exercise."
-POOL_SWIM = 14001
-ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "data" / "parquet"
-OUT = ROOT / "data" / "trimmed"
+SAMSUNG_TYPE = {"swim": 14001, "run": 1002, "bike": 11007}
+DATA = Path(os.environ.get("TRAINING_DATA_DIR", Path.home() / "TrainingData"))
+SAMSUNG = DATA / "raw" / "samsung"
+SRC = DATA / "processed" / "parquet"
+OUT = DATA / "processed" / "trimmed"
 
 
 def workouts(export: Path) -> pd.DataFrame:
     csv = glob.glob(str(export / "com.samsung.shealth.exercise.2*.csv"))[0]
     df = pd.read_csv(csv, skiprows=1, index_col=False)
-    df = df[df[P + "exercise_type"] == POOL_SWIM].copy()
+    df = df[df[P + "exercise_type"].isin(SAMSUNG_TYPE.values())].copy()
     df["start_ns"] = pd.to_datetime(df[P + "start_time"]).astype("int64")  # UTC, naive
     df["end_ns"] = pd.to_datetime(df[P + "end_time"]).astype("int64")
     return df
@@ -64,21 +67,32 @@ def lengths(export: Path, w: pd.Series) -> pd.DataFrame:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("export", type=Path)
+    p.add_argument("export", type=Path, nargs="?", help="default: latest folder in raw/samsung/")
     p.add_argument("--margin-s", type=float, default=10.0)
     a = p.parse_args()
 
+    if a.export is None:
+        exports = sorted(SAMSUNG.glob("samsunghealth_*"))
+        if not exports:
+            raise SystemExit(f"aucun export Samsung dans {SAMSUNG}")
+        a.export = exports[-1]
+    print(f"export Samsung : {a.export.name}")
     W = workouts(a.export)
     OUT.mkdir(parents=True, exist_ok=True)
     for f in sorted(SRC.glob("*.parquet")):
-        if f.stem.endswith("_hr"):
+        if f.stem.endswith(("_hr", "_baro")):
             continue
         table = pq.read_table(f)
         t = table.column("t_epoch_ns").to_pandas()
         lo, hi = t.iloc[0], t.iloc[-1]
-        hit = W[(W.start_ns < hi) & (W.end_ns > lo)]
+        meta = json.loads((table.schema.metadata or {}).get(b"swimlogger_meta", b"{}"))
+        activity = meta.get("activity", "swim")
+        if activity not in SAMSUNG_TYPE:
+            print(f"{f.stem}: activité « {activity} » sans équivalent Samsung, ignorée")
+            continue
+        hit = W[(W[P + "exercise_type"] == SAMSUNG_TYPE[activity]) & (W.start_ns < hi) & (W.end_ns > lo)]
         if hit.empty:
-            print(f"{f.stem}: aucune séance natation Samsung ne chevauche cet enregistrement")
+            print(f"{f.stem}: aucune séance Samsung ({activity}) ne chevauche cet enregistrement")
             continue
         w = hit.iloc[0]
         m = int(a.margin_s * 1e9)
@@ -88,8 +102,9 @@ def main() -> None:
         meta[b"samsung_workout"] = json.dumps({"datauuid": w[P + "datauuid"], "start_epoch_ns": int(w.start_ns),
                                                "end_epoch_ns": int(w.end_ns)}).encode()
         pq.write_table(trimmed.replace_schema_metadata(meta), OUT / f.name, compression="zstd")
-        L = lengths(a.export, w)
-        L.to_csv(OUT / f"{f.stem}_lengths.csv", index=False)
+        L = lengths(a.export, w) if activity == "swim" else pd.DataFrame()
+        if len(L):
+            L.to_csv(OUT / f"{f.stem}_lengths.csv", index=False)
         cover = (min(hi, w.end_ns) - max(lo, w.start_ns)) / (w.end_ns - w.start_ns)
         print(f"{f.stem}: séance Samsung {w[P + 'start_time']} UTC, {trimmed.num_rows}/{table.num_rows} lignes gardées, "
               f"{len(L)} longueurs, enregistrement couvre {cover:.0%} de la séance Samsung")

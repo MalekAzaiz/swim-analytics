@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -17,11 +18,15 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
 
+    private val activities = listOf("swim" to "Natation", "run" to "Course", "bike" to "Vélo", "other" to "Autre")
+
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var status: TextView
     private lateinit var startStop: Button
+    private lateinit var activityBtn: Button
     private lateinit var wristBtn: Button
     private lateinit var poolBtn: Button
+    private var activity = "swim"
     private var wrist = "left"
     private var pool = 25
 
@@ -32,6 +37,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("cfg", Context.MODE_PRIVATE)
+        activity = prefs.getString("activity", "swim")!!
         wrist = prefs.getString("wrist", "left")!!
         pool = prefs.getInt("pool", 25)
 
@@ -42,6 +48,13 @@ class MainActivity : Activity() {
         }
         status = TextView(this).apply { textSize = 14f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
         startStop = Button(this).apply { setOnClickListener { toggle() } }
+        activityBtn = Button(this).apply {
+            setOnClickListener {
+                val i = activities.indexOfFirst { it.first == activity }
+                activity = activities[(i + 1) % activities.size].first
+                prefs.edit().putString("activity", activity).apply(); refresh()
+            }
+        }
         wristBtn = Button(this).apply {
             setOnClickListener {
                 wrist = if (wrist == "left") "right" else "left"
@@ -54,7 +67,7 @@ class MainActivity : Activity() {
                 prefs.edit().putInt("pool", pool).apply(); refresh()
             }
         }
-        listOf(status, startStop, wristBtn, poolBtn).forEach { col.addView(it) }
+        listOf(status, startStop, activityBtn, wristBtn, poolBtn).forEach { col.addView(it) }
         setContentView(ScrollView(this).apply { addView(col) })
 
         requestPermissions(arrayOf(Manifest.permission.BODY_SENSORS,
@@ -69,7 +82,9 @@ class MainActivity : Activity() {
         if (RecorderService.running) {
             stopService(i)
         } else {
-            i.putExtra(RecorderService.EXTRA_WRIST, wrist).putExtra(RecorderService.EXTRA_POOL, pool)
+            i.putExtra(RecorderService.EXTRA_ACTIVITY, activity)
+                .putExtra(RecorderService.EXTRA_WRIST, wrist)
+                .putExtra(RecorderService.EXTRA_POOL, pool)
             startForegroundService(i)
         }
         ui.postDelayed({ refresh() }, 300)
@@ -79,14 +94,15 @@ class MainActivity : Activity() {
         val rec = RecorderService.running
         startStop.text = if (rec) "STOP" else "START"
         startStop.setBackgroundColor(if (rec) Color.rgb(180, 30, 30) else Color.rgb(20, 120, 60))
+        activityBtn.text = "Activité : " + activities.first { it.first == activity }.second
         wristBtn.text = "Poignet : " + if (wrist == "left") "gauche" else "droit"
         poolBtn.text = "Bassin : $pool m"
-        wristBtn.isEnabled = !rec
-        poolBtn.isEnabled = !rec
+        poolBtn.visibility = if (activity == "swim") View.VISIBLE else View.GONE
+        listOf(activityBtn, wristBtn, poolBtn).forEach { it.isEnabled = !rec }
         status.text = if (rec) {
             val s = (SystemClock.elapsedRealtimeNanos() - RecorderService.startElapsedNs) / 1_000_000_000
             val hz = if (s > 2) RecorderService.accCount / s.toDouble() else 0.0
             "%d:%02d:%02d\n~%.0f Hz".format(s / 3600, s / 60 % 60, s % 60, hz)
-        } else "Prêt"
+        } else "Motion Logger v${RecorderService.APP_VERSION}\nPrêt"
     }
 }

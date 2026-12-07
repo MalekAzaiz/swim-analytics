@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -27,6 +28,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import java.util.UUID
+import kotlin.math.sqrt
 
 /**
  * Foreground service that logs raw sensor events to one CSV per sensor.
@@ -38,6 +41,9 @@ class RecorderService : Service(), SensorEventListener {
     companion object {
         const val EXTRA_WRIST = "wrist"
         const val EXTRA_POOL = "pool"
+        const val EXTRA_ACTIVITY = "activity"
+        const val FORMAT_VERSION = 2
+        const val APP_VERSION = "0.3"
         private const val CHANNEL = "recording"
         private const val SAMPLING_US = 10_000 // 100 Hz
         private const val FLUSH_MS = 2_000L
@@ -77,7 +83,7 @@ class RecorderService : Service(), SensorEventListener {
         startForegroundCompat()
 
         wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "swimlogger:rec")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "motionlogger:rec")
             .apply { acquire(4 * 60 * 60 * 1000L) } // safety cap: 4 h
 
         val startEpochMs = System.currentTimeMillis()
@@ -91,33 +97,49 @@ class RecorderService : Service(), SensorEventListener {
             "acc" to Sensor.TYPE_ACCELEROMETER,
             "gyro" to Sensor.TYPE_GYROSCOPE,
             "mag" to Sensor.TYPE_MAGNETIC_FIELD,
+            "rot" to Sensor.TYPE_ROTATION_VECTOR,
+            "baro" to Sensor.TYPE_PRESSURE,
             "hr" to Sensor.TYPE_HEART_RATE,
         )
         val sensorsMeta = JSONObject()
         for ((name, type) in wanted) {
             val s = sensorManager.getDefaultSensor(type) ?: continue
             val w = BufferedWriter(FileWriter(File(dir, "$name.csv")), 1 shl 16)
-            w.write(if (name == "hr") "t_ns,bpm,accuracy\n" else "t_ns,x,y,z\n")
+            w.write(
+                when (name) {
+                    "hr" -> "t_ns,bpm,accuracy\n"
+                    "rot" -> "t_ns,qx,qy,qz,qw\n"
+                    "baro" -> "t_ns,hpa\n"
+                    else -> "t_ns,x,y,z\n"
+                }
+            )
             streams[s] = Stream(name, s, w)
             sensorsMeta.put(name, JSONObject().put("name", s.name).put("vendor", s.vendor)
                 .put("min_delay_us", s.minDelay).put("max_range", s.maximumRange.toDouble())
                 .put("resolution", s.resolution.toDouble()))
         }
 
+        val activity = intent?.getStringExtra(EXTRA_ACTIVITY) ?: "swim"
         meta = JSONObject()
-            .put("app_version", "0.2")
+            .put("format_version", FORMAT_VERSION)
+            .put("session_id", UUID.randomUUID().toString())
+            .put("app_version", APP_VERSION)
+            .put("activity", activity)
             .put("device_model", Build.MODEL)
             .put("device_manufacturer", Build.MANUFACTURER)
             .put("android_sdk", Build.VERSION.SDK_INT)
             .put("wrist", intent?.getStringExtra(EXTRA_WRIST) ?: "unknown")
-            .put("pool_length_m", intent?.getIntExtra(EXTRA_POOL, 0) ?: 0)
+            .put("pool_length_m", if (activity == "swim") intent?.getIntExtra(EXTRA_POOL, 0) ?: 0 else JSONObject.NULL)
             .put("timezone", TimeZone.getDefault().id)
             .put("start_epoch_ms", startEpochMs)
             .put("start_elapsed_ns", startElapsed)
             .put("battery_start_pct", battery())
+            .put("battery_start_temp_c", batteryTemp())
             .put("requested_rate_hz", 1_000_000 / SAMPLING_US)
             .put("units", JSONObject().put("acc", "m/s2 (gravity included)")
-                .put("gyro", "rad/s").put("mag", "uT").put("hr", "bpm"))
+                .put("gyro", "rad/s").put("mag", "uT").put("hr", "bpm")
+                .put("rot", "unit quaternion, Android ROTATION_VECTOR (earth frame)")
+                .put("baro", "hPa"))
             .put("t_ns_clock", "elapsedRealtimeNanos; epoch_ns = t_ns - start_elapsed_ns + start_epoch_ms*1e6")
             .put("sensors", sensorsMeta)
             .put("completed", false)
@@ -138,8 +160,18 @@ class RecorderService : Service(), SensorEventListener {
 
     override fun onSensorChanged(e: SensorEvent) {
         val st = streams[e.sensor] ?: return
-        val line = if (st.name == "hr") "${e.timestamp},${e.values[0]},${e.accuracy}\n"
-        else "${e.timestamp},${e.values[0]},${e.values[1]},${e.values[2]}\n"
+        val v = e.values
+        val line = when (st.name) {
+            "hr" -> "${e.timestamp},${v[0]},${e.accuracy}\n"
+            "baro" -> "${e.timestamp},${v[0]}\n"
+            "rot" -> {
+                // w (values[3]) is optional on some devices: rebuild it from the unit norm
+                val w = if (v.size > 3) v[3]
+                else sqrt(maxOf(0f, 1f - v[0] * v[0] - v[1] * v[1] - v[2] * v[2]))
+                "${e.timestamp},${v[0]},${v[1]},${v[2]},$w\n"
+            }
+            else -> "${e.timestamp},${v[0]},${v[1]},${v[2]}\n"
+        }
         st.writer.write(line)
         if (st.count == 0L) st.firstNs = e.timestamp
         st.lastNs = e.timestamp
@@ -166,6 +198,7 @@ class RecorderService : Service(), SensorEventListener {
                     .put("stop_elapsed_ns", SystemClock.elapsedRealtimeNanos())
                     .put("stats", stats)
                     .put("battery_end_pct", battery())
+                    .put("battery_end_temp_c", batteryTemp())
                     .put("completed", true)
                 writeMeta()
                 thread.quitSafely()
@@ -180,6 +213,11 @@ class RecorderService : Service(), SensorEventListener {
         (getSystemService(Context.BATTERY_SERVICE) as BatteryManager)
             .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
 
+    private fun batteryTemp(): Double {
+        val i = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        return (i?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0
+    }
+
     private fun writeMeta() = File(dir, "meta.json").writeText(meta.toString(2))
 
     private fun startForegroundCompat() {
@@ -188,9 +226,9 @@ class RecorderService : Service(), SensorEventListener {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, CHANNEL)
-            .setContentTitle("Swim Logger")
+            .setContentTitle("Motion Logger")
             .setContentText("Enregistrement en cours")
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.drawable.ic_stat_logger)
             .setContentIntent(open)
             .setOngoing(true)
             .build()
