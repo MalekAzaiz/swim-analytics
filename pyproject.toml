@@ -5,6 +5,7 @@ description = "Dashboard d'analyse natation piscine à partir d'un export Samsun
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "numpy>=2.0",
     "pandas>=2.2",
     "plotly>=6.0",
     "streamlit>=1.50",

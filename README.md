@@ -23,6 +23,10 @@ uv run streamlit run src/swim_analytics/app.py
 
 With no export in `data/`, the dashboard generates and shows **synthetic demo data** (~10 weeks of sessions in the Samsung format, with a realistic progression); a "Demo data" banner says so. Real exports always take priority. To regenerate the demo explicitly: `uv run swim-demo`.
 
+### Online demo (Streamlit Community Cloud)
+
+On [share.streamlit.io](https://share.streamlit.io): *Create app* → repository `MalekAzaiz/swim-analytics`, branch `main`, main file `src/swim_analytics/app.py`, **Python 3.13** (advanced settings). `requirements.txt` installs the project; with no `data/` folder online, the app runs on the demo data.
+
 ## Getting started
 
 1. In the Samsung Health app: *Settings → Download personal data*.

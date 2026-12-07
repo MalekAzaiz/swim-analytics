@@ -1,0 +1,2 @@
+# Streamlit Community Cloud : installe le projet (dépendances lues dans pyproject.toml)
+.

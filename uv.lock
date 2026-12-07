@@ -877,6 +877,7 @@ name = "swim-analytics"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "numpy" },
     { name = "pandas" },
     { name = "plotly" },
     { name = "streamlit" },
@@ -890,6 +891,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "numpy", specifier = ">=2.0" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "plotly", specifier = ">=6.0" },
     { name = "streamlit", specifier = ">=1.50" },
