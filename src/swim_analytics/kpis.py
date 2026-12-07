@@ -106,6 +106,14 @@ def normalize_kpis(S: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
     return out
 
 
+RECENT_N = 3  # séances : « valeur actuelle » = moyenne des N dernières (moins sensible qu'une séance isolée)
+
+
+def recent_mean(S: pd.DataFrame, col: str, n: int = RECENT_N, first: bool = False) -> float:
+    """Moyenne des n dernières séances (ou des n premières si first=True)."""
+    return (S[col].head(n) if first else S[col].tail(n)).mean()
+
+
 def analysed(S: pd.DataFrame, min_distance: float = MIN_DISTANCE) -> pd.DataFrame:
     """Séances retenues pour les analyses (distance ≥ seuil).
 

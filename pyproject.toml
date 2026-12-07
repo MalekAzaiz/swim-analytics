@@ -10,6 +10,9 @@ dependencies = [
     "streamlit>=1.50",
 ]
 
+[project.scripts]
+swim-bilan = "swim_analytics.bilan:main"
+
 [dependency-groups]
 dev = [
     "pytest>=8",

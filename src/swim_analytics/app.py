@@ -23,6 +23,7 @@ from swim_analytics.kpis import (
     hr_decoupling,
     hr_zones,
     normalize_kpis,
+    recent_mean,
 )
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"  # racine du projet
@@ -125,9 +126,9 @@ def spark(col, fmt, lower_is_better, key, pace=False, tickformat=None):
     st.plotly_chart(fig, width="stretch", key=key)
 
 
-def recent_vs_start(col, n=3):
-    """Moyenne des n dernières séances vs des n premières (moins sensible qu'une séance isolée)."""
-    return S[col].tail(n).mean(), S[col].head(n).mean()
+def recent_vs_start(col):
+    """Moyenne des dernières séances vs des premières (même calcul que la commande swim-bilan)."""
+    return recent_mean(S, col), recent_mean(S, col, first=True)
 
 
 # ---------------- Onglet essentiel ----------------

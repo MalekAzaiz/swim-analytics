@@ -30,6 +30,11 @@ Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** 
 
 ## Contenu du dashboard
 
+**Onglet Essentiel**, pour l'objectif triathlon M (moyenne des 3 dernières séances vs des 3 premières) :
+- essentiels : allure moyenne /100 m (et meilleur 1500 m), distance par mouvement, perte d'allure en fin de séance ;
+- utiles : décomposition de la vitesse, fatigue technique, fréquence de nage, charge aiguë / chronique ;
+- secondaires : SWOLF, records 100 et 400 m, FC moyenne (indicative).
+
 **Onglet Général**, comparaison des séances :
 - allure moyenne /100 m, SWOLF, distance par mouvement, fréquence de nage (mouvements/min) ;
 - volume hebdomadaire, perte d'allure et fatigue technique (mouvements) en fin de séance ;
@@ -42,6 +47,33 @@ Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** 
 - KPIs comparés à la moyenne des autres séances : irrégularité, perte d'allure en fin de séance, rapport 2e moitié / 1re moitié ;
 - allure et mouvements par longueur, temps par 100 m ;
 - fréquence cardiaque : courbe, zones, dérive allure/FC.
+
+## Bilan d'entraînement
+
+Deux pièces, à ne pas confondre :
+
+| | Quoi | Rôle |
+|---|---|---|
+| `swim-bilan` | commande Python (testée) | calcule les chiffres clés, identiques à l'onglet Essentiel, et les compare au bilan précédent |
+| `bilan-natation` | skill Claude Code (`.claude/skills/bilan-natation/`) | procédure du bilan : chiffres, ressenti, analyse du plan, ajustements proposés, écriture du journal |
+
+**Faire un bilan** :
+1. déposer le nouvel export dans `data/` ;
+2. dans Claude Code, à la racine du projet : `/bilan-natation` (ou « fais le bilan natation ») ;
+3. Claude lance `swim-bilan`, demande le ressenti, confronte chaque priorité du plan à son indicateur et propose des ajustements selon des règles explicites (charge, tenue des fractionnés, perte d'allure…) ;
+4. après validation seulement, il écrit `journal/bilans/AAAA-MM-JJ.md` et, si le plan change, sa nouvelle version dans `journal/PLAN.md`.
+
+**Voir seulement les chiffres**, sans Claude :
+
+```
+uv run swim-bilan                         # compare au dernier fichier de journal/bilans/
+uv run swim-bilan --depuis 2026-11-01     # compare à une autre date
+uv run swim-bilan --min-distance 1000     # autre seuil de distance analysée
+```
+
+Pour comparer, la commande recalcule les chiffres à la date du bilan précédent à partir du même export : rien n'est relu dans les fichiers markdown.
+
+Les règles d'ajustement sont des principes d'entraînement génériques, pondérés par le ressenti ; elles ne remplacent pas un coach ni un avis médical.
 
 ## Notes sur les données
 
@@ -76,7 +108,9 @@ Les KPIs et le dashboard n'ont rien à modifier.
 | `src/swim_analytics/sources/` | une lecture par plateforme (`samsung.py`) + détection automatique |
 | `src/swim_analytics/kpis.py` | calcul des KPIs, indépendant de la source |
 | `src/swim_analytics/app.py` | interface Streamlit |
-| `tests/` | tests des KPIs (format commun) et de la source Samsung (mini-export synthétique) |
+| `src/swim_analytics/bilan.py` | commande `swim-bilan` |
+| `.claude/skills/bilan-natation/` | skill Claude Code du bilan d'entraînement |
+| `tests/` | tests des KPIs (format commun), de la source Samsung (mini-export synthétique) et de `swim-bilan` |
 | `pyproject.toml` / `uv.lock` | dépendances et configuration (ruff, pytest) |
 | `lancer_dashboard.bat` | lancement en double-clic |
 | `data/` | exports Samsung Health (ignoré par git) |

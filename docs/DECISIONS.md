@@ -4,6 +4,7 @@ Choix structurants du projet et leur raison. Le plus récent en haut.
 
 | Date | Décision | Pourquoi |
 |---|---|---|
+| 2026-12-07 | Bilan d'entraînement = commande `swim-bilan` (chiffres) + skill `bilan-natation` (procédure, ajustements validés par le nageur) | Chiffres exacts et reproductibles par le code ; jugement et échange par la skill. Comparaison recalculée à la date du bilan précédent plutôt que relue dans le markdown. |
 | 2026-12-07 | Détection des fractionnés reportée jusqu'à une vraie séance exportée | Format d'enregistrement des pauses inconnu ; éviter de coder deux fois. |
 | 2026-12-07 | Onglet « Essentiel » : essentiels (allure, distance par mouvement, perte d'allure), utiles, secondaires | Objectif triathlon M ; comparaisons sur la moyenne des 3 premières / 3 dernières séances, moins sensible à une séance isolée. |
 | 2026-12-07 | FC vs allure en quadrants autour des médianes ; couleur sombre = ancienne, lumineux = récente | Lisible sur fond sombre ; médianes adaptatives. |
