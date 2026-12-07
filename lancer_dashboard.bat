@@ -1,12 +1,8 @@
 @echo off
-rem Lance le dashboard natation (double-clic)
+rem Lance le dashboard natation (double-clic). Necessite uv : https://docs.astral.sh/uv/
 cd /d "%~dp0"
 
-if not exist ".venv\Scripts\python.exe" (
-    echo Creation de l'environnement Python...
-    py -3 -m venv .venv || (echo Python introuvable. & pause & exit /b 1)
-    ".venv\Scripts\python.exe" -m pip install -q -r requirements.txt || (pause & exit /b 1)
-)
+where uv >nul 2>nul || (echo uv introuvable. Installer : winget install astral-sh.uv & pause & exit /b 1)
 
-".venv\Scripts\python.exe" -m streamlit run app.py
+uv run streamlit run src/swim_analytics/app.py
 pause

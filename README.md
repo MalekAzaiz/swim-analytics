@@ -6,15 +6,24 @@ Dashboard Streamlit pour suivre ses performances en natation piscine (25 m) à p
 
 1. Dans l'app Samsung Health : *Paramètres → Télécharger les données personnelles*.
 2. Décompresser l'export complet (CSV **et** dossier `jsons/`) dans `data/`.
-3. Double-cliquer sur `lancer_dashboard.bat`.
-   Au premier lancement, il crée l'environnement `.venv` et installe les dépendances.
+3. Installer [uv](https://docs.astral.sh/uv/) si besoin : `winget install astral-sh.uv`.
+4. Double-cliquer sur `lancer_dashboard.bat`.
+   Au premier lancement, uv installe Python et les dépendances aux versions figées dans `uv.lock`.
 
 Lancement manuel :
 
 ```
-python -m venv .venv
-.venv/Scripts/python.exe -m pip install -r requirements.txt
-.venv/Scripts/python.exe -m streamlit run app.py
+uv run streamlit run src/swim_analytics/app.py
+```
+
+## Développement
+
+```
+uv sync                 # installe l'environnement (dont pytest et ruff)
+uv run pytest           # tests des calculs
+uv run ruff check .     # vérification du code
+uv run ruff format .    # mise en forme du code
+uv add <paquet>         # ajoute une dépendance
 ```
 
 Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** qui contient des séances d'exercice.
@@ -43,7 +52,9 @@ Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** 
 
 | Fichier | Rôle |
 |---|---|
-| `swim_data.py` | lecture de l'export et calcul des KPIs |
-| `app.py` | interface Streamlit |
+| `src/swim_analytics/data.py` | lecture de l'export et calcul des KPIs |
+| `src/swim_analytics/app.py` | interface Streamlit |
+| `tests/` | tests sur un mini-export synthétique |
+| `pyproject.toml` / `uv.lock` | dépendances et configuration (ruff, pytest) |
 | `lancer_dashboard.bat` | lancement en double-clic |
 | `data/` | exports Samsung Health (ignoré par git) |

@@ -1,11 +1,12 @@
 """Chargement et calcul des KPIs natation piscine depuis un export Samsung Health."""
+
 import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-DATA_DIR = Path(__file__).parent / "data"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"  # racine du projet
 P = "com.samsung.health.exercise."
 POOL_SWIM = 14001
 MIN_LEN_S, MAX_LEN_S = 20, 60  # au-delà : longueur mal détectée par la montre
@@ -53,10 +54,20 @@ def load(export: Path):
             continue
         sid = pd.to_datetime(r[P + "start_time"]).strftime("%Y-%m-%d %H:%M")
         t = 0.0
-        for i, l in enumerate(L, 1):
-            d, rest = l["duration"] / 1000, l.get("resting_time", 0) / 1000
-            lengths.append(dict(session=sid, n=i, dist=i * add.get("pool_length", 25), t_start=t, duration=d,
-                                strokes=l["stroke_count"], stroke_type=l["stroke_type"], rest=rest))
+        for i, ln in enumerate(L, 1):
+            d, rest = ln["duration"] / 1000, ln.get("resting_time", 0) / 1000
+            lengths.append(
+                dict(
+                    session=sid,
+                    n=i,
+                    dist=i * add.get("pool_length", 25),
+                    t_start=t,
+                    duration=d,
+                    strokes=ln["stroke_count"],
+                    stroke_type=ln["stroke_type"],
+                    rest=rest,
+                )
+            )
             t += d + rest
         live = _json(export, uid, P + "live_data") or []
         hr = pd.DataFrame([x for x in live if "heart_rate" in x])
@@ -65,10 +76,18 @@ def load(export: Path):
             hr["session"] = sid
             hrs.append(hr[["session", "t", "heart_rate"]])
         sensing = _json(export, uid, "sensing_status") or {}
-        sessions.append(dict(session=sid, date=pd.to_datetime(sid), pool=add.get("pool_length", 25),
-                             duration_min=r[P + "duration"] / 60000, calories=r[P + "calorie"],
-                             hr_mean=r[P + "mean_heart_rate"], hr_max=r[P + "max_heart_rate"],
-                             hr_max_user=sensing.get("heart_rate", {}).get("max_hr_custom", DEFAULT_HR_MAX)))
+        sessions.append(
+            dict(
+                session=sid,
+                date=pd.to_datetime(sid),
+                pool=add.get("pool_length", 25),
+                duration_min=r[P + "duration"] / 60000,
+                calories=r[P + "calorie"],
+                hr_mean=r[P + "mean_heart_rate"],
+                hr_max=r[P + "max_heart_rate"],
+                hr_max_user=sensing.get("heart_rate", {}).get("max_hr_custom", DEFAULT_HR_MAX),
+            )
+        )
     S, Lg = pd.DataFrame(sessions), pd.DataFrame(lengths)
     HR = pd.concat(hrs, ignore_index=True) if hrs else pd.DataFrame(columns=["session", "t", "heart_rate"])
 
@@ -82,13 +101,21 @@ def load(export: Path):
         v = g[g.valid]
         q = max(len(v) // 4, 1)
         half = len(v) // 2
-        out = dict(lengths=len(g), rejected=int((~g.valid).sum()), distance=len(g) * 25,
-                   swim_min=g.duration.sum() / 60, rest_min=g.rest.sum() / 60,
-                   pace_100=v.duration.mean() * 4, swolf=v.swolf.mean(), strokes=v.strokes.mean(),
-                   stroke_rate=v.stroke_rate.mean(), dps=v.dps.mean(),
-                   cv=v.duration.std() / v.duration.mean(),
-                   fade=v.duration.iloc[-q:].mean() / v.duration.iloc[:q].mean() - 1,
-                   split_ratio=v.duration.iloc[half:].sum() / v.duration.iloc[:half].sum())
+        out = dict(
+            lengths=len(g),
+            rejected=int((~g.valid).sum()),
+            distance=len(g) * 25,
+            swim_min=g.duration.sum() / 60,
+            rest_min=g.rest.sum() / 60,
+            pace_100=v.duration.mean() * 4,
+            swolf=v.swolf.mean(),
+            strokes=v.strokes.mean(),
+            stroke_rate=v.stroke_rate.mean(),
+            dps=v.dps.mean(),
+            cv=v.duration.std() / v.duration.mean(),
+            fade=v.duration.iloc[-q:].mean() / v.duration.iloc[:q].mean() - 1,
+            split_ratio=v.duration.iloc[half:].sum() / v.duration.iloc[:half].sum(),
+        )
         for d in SPLITS:
             out[f"best_{d}"] = best_split(v.duration.reset_index(drop=True), d)
         return pd.Series(out)
@@ -115,7 +142,7 @@ def hr_decoupling(lengths: pd.DataFrame, hr: pd.DataFrame) -> float:
 
 
 def hr_zones(hr: pd.DataFrame, hr_max: float) -> pd.Series:
-    bins = [0, .6, .7, .8, .9, 10]
+    bins = [0, 0.6, 0.7, 0.8, 0.9, 10]
     labels = ["Z1 <60%", "Z2 60-70%", "Z3 70-80%", "Z4 80-90%", "Z5 >90%"]
     z = pd.cut(hr.heart_rate / hr_max, bins=bins, labels=labels)
     dt = hr.t.diff().fillna(0).clip(upper=10)  # secondes, trous plafonnés
