@@ -4,6 +4,14 @@
 
 Dashboard Streamlit pour suivre ses performances en natation piscine (25 m) à partir d'un export Samsung Health (Galaxy Watch).
 
+## Essayer sans montre
+
+```
+uv run streamlit run src/swim_analytics/app.py
+```
+
+Sans export dans `data/`, le dashboard génère et affiche des **données de démo synthétiques** (~10 semaines de séances au format Samsung, avec une progression réaliste) ; un bandeau « Demo data » le signale. Les vrais exports sont toujours prioritaires. Pour régénérer la démo : `uv run swim-demo`.
+
 ## Démarrage
 
 1. Dans l'app Samsung Health : *Paramètres → Télécharger les données personnelles*.
@@ -28,7 +36,7 @@ uv run ruff format .    # mise en forme du code
 uv add <paquet>         # ajoute une dépendance
 ```
 
-Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** qui contient des séances d'exercice.
+Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** qui contient des séances d'exercice (le dossier `demo` n'est utilisé qu'en l'absence de vrai export). La variable d'environnement `SWIM_DATA_DIR` permet de lire les exports d'un autre dossier.
 
 ## Contenu du dashboard
 
@@ -114,10 +122,11 @@ Les KPIs et le dashboard n'ont rien à modifier.
 | `src/swim_analytics/kpis.py` | calcul des KPIs, indépendant de la source |
 | `src/swim_analytics/app.py` | interface Streamlit |
 | `src/swim_analytics/bilan.py` | commande `swim-bilan` |
+| `src/swim_analytics/demo.py` | générateur de données de démo synthétiques (`swim-demo`) |
 | `.claude/skills/bilan-natation/` | skill Claude Code du bilan d'entraînement |
-| `tests/` | tests des KPIs (format commun), de la source Samsung (mini-export synthétique) et de `swim-bilan` |
+| `tests/` | tests des KPIs (format commun), de la source Samsung (mini-export synthétique), de `swim-bilan` et des données de démo |
 | `pyproject.toml` / `uv.lock` | dépendances et configuration (ruff, pytest) |
 | `lancer_dashboard.bat` | lancement en double-clic |
-| `data/` | exports Samsung Health (ignoré par git) |
+| `data/` | exports Samsung Health et données de démo générées (ignoré par git) |
 | `docs/` | feuille de route (`ROADMAP.md`) et journal des décisions du projet (`DECISIONS.md`) |
 | `journal/` | plan d'entraînement et bilans datés : seuls les modèles sont versionnés, le contenu personnel est ignoré (voir `journal/README.md`) |

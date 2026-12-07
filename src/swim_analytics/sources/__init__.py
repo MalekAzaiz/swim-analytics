@@ -17,9 +17,13 @@ def detect(path: Path) -> ModuleType | None:
     return next((s for s in SOURCES if s.detect(path)), None)
 
 
+DEMO_DIR_NAME = "demo"
+
+
 def latest_export(data_dir: Path) -> Path:
-    """Export le plus récent de `data_dir` reconnu par une source."""
-    cands = [d for d in data_dir.iterdir() if detect(d)]
+    """Export réel le plus récent de `data_dir` reconnu par une source (le dossier de démo est ignoré)."""
+    dirs = data_dir.iterdir() if data_dir.is_dir() else []
+    cands = [d for d in dirs if d.name != DEMO_DIR_NAME and detect(d)]
     if not cands:
         names = ", ".join(s.NAME for s in SOURCES)
         raise FileNotFoundError(f"Aucun export reconnu ({names}) dans {data_dir}")
@@ -31,3 +35,16 @@ def read(path: Path) -> SwimData:
     if source is None:
         raise ValueError(f"Format d'export non reconnu : {path}")
     return source.read(path).validate()
+
+
+def export_or_demo(data_dir: Path) -> tuple[Path, bool]:
+    """(export, is_demo) : l'export réel le plus récent, sinon les données de démo (générées si absentes)."""
+    try:
+        return latest_export(data_dir), False
+    except FileNotFoundError:
+        from swim_analytics.demo import generate  # import local : demo dépend de sources.samsung
+
+        demo = data_dir / DEMO_DIR_NAME
+        if not detect(demo):
+            generate(demo)
+        return demo, True

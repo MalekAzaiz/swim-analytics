@@ -6,6 +6,7 @@ données : rien n'est relu dans les fichiers markdown.
 """
 
 import argparse
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -136,7 +137,12 @@ def report(all_sessions: pd.DataFrame, since: pd.Timestamp | None, min_distance:
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(prog="swim-bilan", description=__doc__.splitlines()[0])
-    p.add_argument("--data", type=Path, default=ROOT / "data", help="dossier des exports (défaut : data/)")
+    p.add_argument(
+        "--data",
+        type=Path,
+        default=Path(os.environ.get("SWIM_DATA_DIR", ROOT / "data")),
+        help="dossier des exports (défaut : SWIM_DATA_DIR ou data/)",
+    )
     p.add_argument("--journal", type=Path, default=ROOT / "journal", help="dossier du journal (défaut : journal/)")
     p.add_argument(
         "--depuis", type=pd.Timestamp, help="date du bilan précédent AAAA-MM-JJ (défaut : dernier fichier de bilans/)"
@@ -144,7 +150,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--min-distance", type=float, default=MIN_DISTANCE, help="distance minimale analysée (m)")
     args = p.parse_args(argv)
 
-    export = sources.latest_export(args.data)
+    export, is_demo = sources.export_or_demo(args.data)
+    if is_demo:
+        print("> Aucun export dans data/ : chiffres calculés sur les données de démo (synthétiques).\n")
     sessions, _, _ = compute(sources.read(export))
     since = args.depuis if args.depuis is not None else previous_bilan(args.journal)
     print(report(sessions, since, args.min_distance, export.name))

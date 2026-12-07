@@ -1,5 +1,6 @@
 """Pool swimming dashboard — run: uv run streamlit run src/swim_analytics/app.py"""
 
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -26,7 +27,8 @@ from swim_analytics.kpis import (
     recent_mean,
 )
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"  # racine du projet
+# dossier des exports : data/ à la racine du projet, ou la variable d'environnement SWIM_DATA_DIR
+DATA_DIR = Path(os.environ.get("SWIM_DATA_DIR", Path(__file__).resolve().parents[2] / "data"))
 
 st.set_page_config(page_title="Swim Analytics", page_icon="🏊", layout="wide")
 BLUE, ORANGE, TEAL, PURPLE, GREY = "#2563eb", "#ea580c", "#0d9488", "#7c3aed", "#9ca3af"
@@ -39,7 +41,7 @@ def get_data(path: str, mtime: float):
     return compute(sources.read(Path(path)))
 
 
-export = sources.latest_export(DATA_DIR)
+export, IS_DEMO = sources.export_or_demo(DATA_DIR)
 ALL, L, HR = get_data(str(export), export.stat().st_mtime)  # toutes les séances : volume et charge
 min_dist = st.sidebar.number_input(
     "Minimum analysed distance (m)",
@@ -52,7 +54,10 @@ S = analysed(ALL, min_dist)
 if S.empty:
     st.warning(f"No session of at least {min_dist} m.")
     st.stop()
-st.sidebar.caption(f"Source: {sources.detect(export).NAME} · export `{export.name}`")
+if IS_DEMO:
+    st.sidebar.info("🧪 **Demo data** — synthetic sessions. Put a Samsung Health export in `data/` to see your own.")
+else:
+    st.sidebar.caption(f"Source: {sources.detect(export).NAME} · export `{export.name}`")
 st.sidebar.caption(
     f"{len(S)} / {len(ALL)} sessions analysed · lengths outside "
     f"{fmt_pace(MIN_PACE_S)}–{fmt_pace(MAX_PACE_S)} /100 m excluded"

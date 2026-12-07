@@ -4,6 +4,14 @@
 
 A Streamlit dashboard to track pool swimming performance (25 m or 50 m pools) from a Samsung Health export (Galaxy Watch), built around a concrete goal: the swim leg of an Olympic-distance triathlon (1500 m).
 
+## Try it without a watch
+
+```
+uv run streamlit run src/swim_analytics/app.py
+```
+
+With no export in `data/`, the dashboard generates and shows **synthetic demo data** (~10 weeks of sessions in the Samsung format, with a realistic progression); a "Demo data" banner says so. Real exports always take priority. To regenerate the demo explicitly: `uv run swim-demo`.
+
 ## Getting started
 
 1. In the Samsung Health app: *Settings → Download personal data*.
@@ -18,7 +26,7 @@ Manual launch:
 uv run streamlit run src/swim_analytics/app.py
 ```
 
-The dashboard automatically reads **the most recent sub-folder of `data/`** that contains workout data.
+The dashboard automatically reads **the most recent sub-folder of `data/`** that contains workout data (the `demo` folder is only used when there is no real export). Set the `SWIM_DATA_DIR` environment variable to read exports from another folder.
 
 ## Development
 
@@ -114,10 +122,11 @@ Metrics and dashboard need no change.
 | `src/swim_analytics/kpis.py` | metric computation, source-independent |
 | `src/swim_analytics/app.py` | Streamlit UI |
 | `src/swim_analytics/bilan.py` | `swim-bilan` command |
+| `src/swim_analytics/demo.py` | synthetic demo data generator (`swim-demo`) |
 | `.claude/skills/bilan-natation/` | Claude Code skill for the training review |
-| `tests/` | tests for metrics (common format), the Samsung source (synthetic export) and `swim-bilan` |
+| `tests/` | tests for metrics (common format), the Samsung source (synthetic export), `swim-bilan` and the demo data |
 | `pyproject.toml` / `uv.lock` | dependencies and configuration (ruff, pytest) |
 | `lancer_dashboard.bat` | double-click launcher |
-| `data/` | Samsung Health exports (git-ignored) |
+| `data/` | Samsung Health exports and generated demo data (git-ignored) |
 | `docs/` | roadmap (`ROADMAP.md`) and decision log (`DECISIONS.md`), in French |
 | `journal/` | training plan and dated reviews: only templates are versioned, personal content is git-ignored (see `journal/README.md`) |

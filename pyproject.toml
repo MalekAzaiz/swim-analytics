@@ -12,6 +12,7 @@ dependencies = [
 
 [project.scripts]
 swim-bilan = "swim_analytics.bilan:main"
+swim-demo = "swim_analytics.demo:main"
 
 [dependency-groups]
 dev = [
