@@ -1,118 +1,125 @@
-# Analyse natation piscine (Samsung Health)
+# Swim Analytics — pool swimming dashboard
 
-Dashboard Streamlit pour suivre ses performances en natation piscine (25 m) à partir d'un export Samsung Health (Galaxy Watch).
+**English** · [Français](README.fr.md)
 
-## Démarrage
+A Streamlit dashboard to track pool swimming performance (25 m or 50 m pools) from a Samsung Health export (Galaxy Watch), built around a concrete goal: the swim leg of an Olympic-distance triathlon (1500 m).
 
-1. Dans l'app Samsung Health : *Paramètres → Télécharger les données personnelles*.
-2. Décompresser l'export complet (CSV **et** dossier `jsons/`) dans `data/`.
-3. Installer [uv](https://docs.astral.sh/uv/) si besoin : `winget install astral-sh.uv`.
-4. Double-cliquer sur `lancer_dashboard.bat`.
-   Au premier lancement, uv installe Python et les dépendances aux versions figées dans `uv.lock`.
+## Getting started
 
-Lancement manuel :
+1. In the Samsung Health app: *Settings → Download personal data*.
+2. Unzip the full export (CSV files **and** the `jsons/` folder) into `data/`.
+3. Install [uv](https://docs.astral.sh/uv/) if needed: `winget install astral-sh.uv`.
+4. Double-click `lancer_dashboard.bat` (Windows).
+   On first launch, uv installs Python and the dependencies pinned in `uv.lock`.
+
+Manual launch:
 
 ```
 uv run streamlit run src/swim_analytics/app.py
 ```
 
-## Développement
+The dashboard automatically reads **the most recent sub-folder of `data/`** that contains workout data.
+
+## Development
 
 ```
-uv sync                 # installe l'environnement (dont pytest et ruff)
-uv run pytest           # tests des calculs
-uv run ruff check .     # vérification du code
-uv run ruff format .    # mise en forme du code
-uv add <paquet>         # ajoute une dépendance
+uv sync                 # set up the environment (including pytest and ruff)
+uv run pytest           # tests
+uv run ruff check .     # lint
+uv run ruff format .    # format
+uv add <package>        # add a dependency
 ```
 
-Le dashboard lit automatiquement **le sous-dossier de `data/` le plus récent** qui contient des séances d'exercice.
+Continuous integration (GitHub Actions) runs ruff and pytest on every push and pull request.
 
-## Contenu du dashboard
+## Dashboard
 
-**Onglet Essentiel**, pour l'objectif triathlon M (moyenne des 3 dernières séances vs des 3 premières) :
-- essentiels : allure moyenne /100 m (et meilleur 1500 m), distance par mouvement, perte d'allure en fin de séance ;
-- utiles : décomposition de la vitesse, fatigue technique, fréquence de nage, charge aiguë / chronique ;
-- secondaires : SWOLF, records 100 et 400 m, FC moyenne (indicative).
+> The user interface is in French.
 
-**Onglet Général**, comparaison des séances :
-- allure moyenne /100 m, SWOLF, distance par mouvement, fréquence de nage (mouvements/min) ;
-- volume hebdomadaire, perte d'allure et fatigue technique (mouvements) en fin de séance ;
-- décomposition de la vitesse : part due à l'amplitude (distance par mouvement) et à la cadence ;
-- records sur 100 / 200 / 400 / 1000 / 1500 m (meilleures longueurs consécutives) et leur progression ;
-- charge aiguë / chronique (volume 7 j ÷ moyenne hebdo 28 j) avec zone sûre 0,8–1,3 ;
-- tableau de toutes les séances.
+**Essentiel tab** — what matters for the 1500 m goal (mean of the last 3 sessions vs the first 3):
+- key metrics: average pace per 100 m (and best 1500 m), distance per stroke, pace drop at the end of the session;
+- useful context: speed breakdown, technique fatigue, stroke rate, acute:chronic workload ratio;
+- secondary: SWOLF, 100 m and 400 m records, average heart rate (indicative only).
 
-**Onglet Détail séance** :
-- KPIs comparés à la moyenne des autres séances : irrégularité, perte d'allure en fin de séance, rapport 2e moitié / 1re moitié ;
-- allure et mouvements par longueur, temps par 100 m ;
-- fréquence cardiaque : courbe, zones, dérive allure/FC.
+**Général tab** — comparison across sessions:
+- progress chart: pick any metrics (pace, SWOLF, distance per stroke, pace drop, technique fatigue); each is rescaled so that *up = better*, with optional moving average;
+- stroke rate on its own chart (it has no "better" direction);
+- speed breakdown: share of the speed change due to stroke length vs stroke rate (log-additive points);
+- best times over 100 / 200 / 400 / 1000 / 1500 m of consecutive lengths, and how they evolve;
+- weekly volume and acute:chronic workload ratio (7-day volume ÷ 28-day weekly average, safe zone 0.8–1.3);
+- heart rate vs pace by quadrant (indicative), session table.
 
-## Bilan d'entraînement
+**Détail séance tab** — one session:
+- metrics vs the average of the other sessions: variability, pace drop, second half / first half ratio, technique fatigue;
+- pace and strokes per length, 100 m splits;
+- heart rate: curve, zones, pace/HR decoupling.
 
-Deux pièces, à ne pas confondre :
+## Training review
 
-| | Quoi | Rôle |
+Two separate pieces:
+
+| | What | Role |
 |---|---|---|
-| `swim-bilan` | commande Python (testée) | calcule les chiffres clés, identiques à l'onglet Essentiel, et les compare au bilan précédent |
-| `bilan-natation` | skill Claude Code (`.claude/skills/bilan-natation/`) | procédure du bilan : chiffres, ressenti, analyse du plan, ajustements proposés, écriture du journal |
+| `swim-bilan` | Python command (tested) | computes the key metrics (same as the Essentiel tab) and compares them with the previous review |
+| `bilan-natation` | Claude Code skill (`.claude/skills/bilan-natation/`) | review procedure: metrics, how the swimmer feels, check against the plan, proposed adjustments, writing the training log |
 
-**Faire un bilan** :
-1. déposer le nouvel export dans `data/` ;
-2. dans Claude Code, à la racine du projet : `/bilan-natation` (ou « fais le bilan natation ») ;
-3. Claude lance `swim-bilan`, demande le ressenti, confronte chaque priorité du plan à son indicateur et propose des ajustements selon des règles explicites (charge, tenue des fractionnés, perte d'allure…) ;
-4. après validation seulement, il écrit `journal/bilans/AAAA-MM-JJ.md` et, si le plan change, sa nouvelle version dans `journal/PLAN.md`.
+**Running a review:**
+1. put the new export in `data/`;
+2. in Claude Code, at the project root: `/bilan-natation`;
+3. Claude runs `swim-bilan`, asks how training felt, checks each priority of the plan against its metric and proposes adjustments based on explicit rules (workload, interval targets held, pace drop…);
+4. only after the swimmer approves does it write `journal/bilans/YYYY-MM-DD.md` and, if the plan changes, a new version of `journal/PLAN.md`.
 
-**Voir seulement les chiffres**, sans Claude :
+**Metrics only**, without Claude:
 
 ```
-uv run swim-bilan                         # compare au dernier fichier de journal/bilans/
-uv run swim-bilan --depuis 2026-11-01     # compare à une autre date
-uv run swim-bilan --min-distance 1000     # autre seuil de distance analysée
+uv run swim-bilan                         # compare with the latest file in journal/bilans/
+uv run swim-bilan --depuis 2026-11-01     # compare with another date
+uv run swim-bilan --min-distance 1000     # different minimum session distance
 ```
 
-Pour comparer, la commande recalcule les chiffres à la date du bilan précédent à partir du même export : rien n'est relu dans les fichiers markdown.
+To compare, the command recomputes the metrics as of the previous review's date from the same export: nothing is parsed back from the markdown files.
 
-Les règles d'ajustement sont des principes d'entraînement génériques, pondérés par le ressenti ; elles ne remplacent pas un coach ni un avis médical.
+The adjustment rules are generic training principles, weighted by how the swimmer feels; they are no substitute for a coach or medical advice.
 
-## Notes sur les données
+## Data notes
 
-- Seuil de distance réglable dans la barre latérale (1500 m par défaut, distance du triathlon M) : les séances plus courtes sont exclues des comparaisons et des records, mais comptent dans le volume et la charge.
-- Seules les séances de natation piscine (`exercise_type = 14001`) avec au moins 10 longueurs sont prises en compte.
-- Les longueurs d'allure hors 1:20–4:00 /100 m (soit 20–60 s en bassin de 25 m), ou qui ne sont pas en crawl, sont considérées comme mal détectées et exclues des calculs.
-- La fréquence cardiaque mesurée au poignet dans l'eau est **indicative** : elle est souvent peu fiable.
-- L'export ne contient pas les données brutes de l'accéléromètre ni du gyroscope.
+- Minimum analysed distance, adjustable in the sidebar (1500 m by default): shorter sessions are excluded from comparisons and records, but still count towards volume and workload.
+- Only pool swimming sessions (`exercise_type = 14001`) with at least 10 lengths are used.
+- Lengths with a pace outside 1:20–4:00 per 100 m (20–60 s in a 25 m pool), or not freestyle, are treated as misdetected and excluded.
+- Records are swim time over strictly consecutive lengths (turns included, rest excluded, no rejected length in between): not race times.
+- Wrist heart rate in water is **indicative only**: often unreliable.
+- The export contains no raw accelerometer or gyroscope data.
 
-## Ajouter une source (Apple, Garmin/FIT…)
+## Adding a data source (Apple, Garmin/FIT…)
 
 ```
 sources/samsung.py ─┐
-sources/<autre>.py ─┼─► SwimData (schema.py) ─► kpis.py ─► app.py
+sources/<other>.py ─┼─► SwimData (schema.py) ─► kpis.py ─► app.py
                     ┘
 ```
 
-1. Créer `src/swim_analytics/sources/<plateforme>.py` avec :
-   - `NAME` : nom affiché ;
-   - `detect(path) -> bool` : reconnaît un export de cette plateforme ;
-   - `read(path) -> SwimData` : produit les trois tableaux décrits dans `schema.py`, avec les types de nage normalisés (`freestyle`, `kick`…).
-2. L'ajouter à `SOURCES` dans `sources/__init__.py`.
-3. Ajouter un test `tests/test_<plateforme>.py` sur un mini-export synthétique.
+1. Create `src/swim_analytics/sources/<platform>.py` with:
+   - `NAME`: display name;
+   - `detect(path) -> bool`: recognises an export from this platform;
+   - `read(path) -> SwimData`: returns the three tables described in `schema.py`, with normalised stroke types (`freestyle`, `kick`…).
+2. Add it to `SOURCES` in `sources/__init__.py`.
+3. Add a test `tests/test_<platform>.py` on a small synthetic export.
 
-Les KPIs et le dashboard n'ont rien à modifier.
+Metrics and dashboard need no change.
 
-## Structure
+## Project structure
 
-| Fichier | Rôle |
+| Path | Role |
 |---|---|
-| `src/swim_analytics/schema.py` | format commun des données (séances, longueurs, FC) |
-| `src/swim_analytics/sources/` | une lecture par plateforme (`samsung.py`) + détection automatique |
-| `src/swim_analytics/kpis.py` | calcul des KPIs, indépendant de la source |
-| `src/swim_analytics/app.py` | interface Streamlit |
-| `src/swim_analytics/bilan.py` | commande `swim-bilan` |
-| `.claude/skills/bilan-natation/` | skill Claude Code du bilan d'entraînement |
-| `tests/` | tests des KPIs (format commun), de la source Samsung (mini-export synthétique) et de `swim-bilan` |
-| `pyproject.toml` / `uv.lock` | dépendances et configuration (ruff, pytest) |
-| `lancer_dashboard.bat` | lancement en double-clic |
-| `data/` | exports Samsung Health (ignoré par git) |
-| `docs/` | feuille de route (`ROADMAP.md`) et journal des décisions du projet (`DECISIONS.md`) |
-| `journal/` | plan d'entraînement et bilans datés : seuls les modèles sont versionnés, le contenu personnel est ignoré (voir `journal/README.md`) |
+| `src/swim_analytics/schema.py` | common data format (sessions, lengths, heart rate) |
+| `src/swim_analytics/sources/` | one reader per platform (`samsung.py`) + automatic detection |
+| `src/swim_analytics/kpis.py` | metric computation, source-independent |
+| `src/swim_analytics/app.py` | Streamlit UI |
+| `src/swim_analytics/bilan.py` | `swim-bilan` command |
+| `.claude/skills/bilan-natation/` | Claude Code skill for the training review |
+| `tests/` | tests for metrics (common format), the Samsung source (synthetic export) and `swim-bilan` |
+| `pyproject.toml` / `uv.lock` | dependencies and configuration (ruff, pytest) |
+| `lancer_dashboard.bat` | double-click launcher |
+| `data/` | Samsung Health exports (git-ignored) |
+| `docs/` | roadmap (`ROADMAP.md`) and decision log (`DECISIONS.md`), in French |
+| `journal/` | training plan and dated reviews: only templates are versioned, personal content is git-ignored (see `journal/README.md`) |
