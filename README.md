@@ -15,7 +15,7 @@ TrainingData/
   processed/               reconstructible à tout moment depuis raw/             → inutile à sauvegarder
 ```
 
-`meta.json` contient `format_version`, `session_id` (UUID), `activity` (swim, run, bike, other), le poignet, le bassin (natation), le niveau et la température de la batterie au début et à la fin, et les fréquences mesurées.
+Le détail de chaque fichier et de chaque champ, version par version, est dans [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md).
 
 ## 1. Installer l'appli sur la montre (une seule fois)
 
