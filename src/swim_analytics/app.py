@@ -90,7 +90,156 @@ KPI_FMT = {
 KPI_COLORS = dict(zip(PROGRESS_KPIS, (BLUE, ORANGE, TEAL, PURPLE, "#db2777"), strict=True))
 S["label"] = [f"#{i} {d:%d/%m}" for i, d in enumerate(S.date, 1)]  # axe x : une séance = un cran
 
-tab_gen, tab_det = st.tabs(["📊 Général", "🔍 Détail séance"])
+tab_key, tab_gen, tab_det = st.tabs(["🎯 Essentiel", "📊 Général", "🔍 Détail séance"])
+
+
+def spark(col, fmt, lower_is_better, key, pace=False, tickformat=None):
+    """Petite courbe d'un KPI par séance + tendance (moyenne glissante) en pointillé."""
+    fig = go.Figure()
+    fig.add_scatter(
+        x=S.label,
+        y=S[col],
+        mode="lines+markers",
+        line=dict(color=BLUE, width=2),
+        marker=dict(size=6),
+        customdata=S[col].map(fmt),
+        hovertemplate="%{x} : %{customdata}<extra></extra>",
+        showlegend=False,
+    )
+    fig.add_scatter(
+        x=S.label,
+        y=S[col].rolling(ROLLING, min_periods=1).mean(),
+        mode="lines",
+        line=dict(color=GREY, width=1.5, dash="dot"),
+        hoverinfo="skip",
+        showlegend=False,
+    )
+    fig.update_layout(**{**LAYOUT, "height": 200, "margin": dict(t=10, b=10, l=10, r=10)})
+    fig.update_xaxes(showticklabels=False)
+    if tickformat:
+        fig.update_yaxes(tickformat=tickformat)
+    if pace:
+        pace_axis(fig)
+    elif lower_is_better:
+        fig.update_yaxes(autorange="reversed")  # haut = mieux
+    st.plotly_chart(fig, width="stretch", key=key)
+
+
+def recent_vs_start(col, n=3):
+    """Moyenne des n dernières séances vs des n premières (moins sensible qu'une séance isolée)."""
+    return S[col].tail(n).mean(), S[col].head(n).mean()
+
+
+# ---------------- Onglet essentiel ----------------
+with tab_key:
+    st.caption(
+        f"Objectif : natation du triathlon M (1500 m). Séances ≥ {min_dist} m. "
+        "Comparaisons : moyenne des 3 dernières séances vs des 3 premières."
+    )
+
+    st.subheader("① Essentiels")
+    c = st.columns(3)
+    with c[0]:
+        now, start = recent_vs_start("pace_100")
+        st.metric(
+            "Allure moyenne /100 m",
+            fmt_pace(now),
+            f"{now - start:+.0f} s vs début",
+            delta_color="inverse",
+            help="Ce qui décide ton temps de course. Haut du graphe = plus rapide.",
+        )
+        st.caption(f"Meilleur 1500 m : **{fmt_pace(S.best_1500.min())}**")
+        spark("pace_100", fmt_pace, True, "k_pace", pace=True)
+    with c[1]:
+        now, start = recent_vs_start("dps")
+        st.metric(
+            "Distance par mouvement",
+            f"{now:.2f} m",
+            f"{now - start:+.2f} m vs début",
+            help="Marqueur de technique le mieux établi : plus de glisse par mouvement.",
+        )
+        st.caption("Ta progression technique, la plus fiable.")
+        spark("dps", lambda v: f"{v:.2f} m", False, "k_dps")
+    with c[2]:
+        now, start = recent_vs_start("fade")
+        st.metric(
+            "Perte d'allure fin de séance",
+            f"{now:+.1%}",
+            f"{(now - start) * 100:+.1f} pts vs début",
+            delta_color="inverse",
+            help="Dernier quart vs premier quart. Proche de 0 = allure tenue ; + = tu ralentis.",
+        )
+        st.caption("Régularité et endurance : sortir de l'eau frais pour le vélo.")
+        spark("fade", lambda v: f"{v:+.1%}", True, "k_fade", tickformat="+.0%")
+
+    st.subheader("② Utiles pour comprendre")
+    c = st.columns(4)
+    g = S.iloc[-1]
+    c[0].metric(
+        "Vitesse vs 1re séance",
+        f"{g.gain_speed * 100:+.1f} pts",
+        f"amplitude {g.gain_dps * 100:+.1f} · cadence {g.gain_sr * 100:+.1f}",
+        delta_color="off",
+        help="Vitesse = amplitude × cadence ; les points s'additionnent.",
+    )
+    now, start = recent_vs_start("stroke_fade")
+    c[1].metric(
+        "Fatigue technique",
+        f"{now:+.1%}",
+        f"{(now - start) * 100:+.1f} pts vs début",
+        delta_color="inverse",
+        help="Mouvements par longueur : dernier quart vs premier. + = la technique se dégrade.",
+    )
+    c[2].metric(
+        "Fréquence de nage",
+        f"{S.stroke_rate.tail(3).mean():.1f} mvt/min",
+        f"{S.stroke_rate.tail(3).mean() - S.stroke_rate.head(3).mean():+.1f} vs début",
+        delta_color="off",
+        help="Pas de meilleur sens : à lire avec la distance par mouvement.",
+    )
+    ac = acwr_daily(ALL)
+    cur = ac.dropna(subset=["acwr"]).iloc[-1] if ac.acwr.notna().any() else None
+    if cur is None:
+        c[3].metric("Charge aiguë / chronique", "–", "après 28 j d'historique", delta_color="off")
+    else:
+        ok = 0.8 <= cur.acwr <= 1.3
+        c[3].metric(
+            "Charge aiguë / chronique",
+            f"{cur.acwr:.2f}",
+            "✅ zone sûre" if ok else ("⚠️ hausse brutale" if cur.acwr > 1.5 else "à surveiller"),
+            delta_color="off",
+            help="Volume 7 j ÷ moyenne hebdo 28 j. Zone sûre 0,8–1,3.",
+        )
+    lever = g.gain_dps > 0 and g.gain_sr < 0
+    if lever:
+        st.info(
+            "💡 Ta vitesse vient de l'amplitude, mais ta cadence baisse. Levier probable : garder cette glisse "
+            "en remontant un peu la cadence (séries plus rapides)."
+        )
+
+    st.subheader("③ Secondaires")
+    c = st.columns(4)
+    now, start = recent_vs_start("swolf")
+    c[0].metric(
+        "SWOLF",
+        f"{now:.1f}",
+        f"{now - start:+.1f} vs début",
+        delta_color="inverse",
+        help="Doublon partiel de l'allure et de la distance par mouvement ; efficacité discutée.",
+    )
+    c[1].metric("Record 100 m", fmt_pace(S.best_100.min()), help="Peu déterminant pour un 1500 m.")
+    c[2].metric("Record 400 m", fmt_pace(S.best_400.min()))
+    c[3].metric(
+        "FC moyenne (indicatif)",
+        f"{S.hr_mean.tail(3).mean():.0f} bpm",
+        "mesure au poignet peu fiable",
+        delta_color="off",
+    )
+    st.caption(
+        "Pour aller plus loin : un test CSS (400 m + 200 m à fond) donnerait une allure cible de course ; "
+        "en eau libre, prévoir des temps un peu plus lents qu'en piscine."
+    )
+
 
 # ---------------- Onglet général ----------------
 with tab_gen:
