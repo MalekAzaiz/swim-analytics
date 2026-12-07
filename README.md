@@ -40,3 +40,17 @@ python tools/pull_sessions.py        # nécessite pandas et pyarrow
 - `t_epoch_ns` est en heure UTC (epoch), directement comparable à l'export Samsung Health.
 
 Le script affiche pour chaque séance la fréquence réelle et les trous détectés.
+
+## 4. Découper selon la séance Samsung Health
+
+Après avoir téléchargé l'export Samsung Health (Paramètres > Télécharger les données personnelles) et l'avoir décompressé :
+
+```
+python tools/trim_samsung.py <dossier_export_samsung>
+```
+
+Pour chaque `data/parquet/<séance>.parquet`, le script trouve la séance Natation piscine qui la chevauche (les heures Samsung sont en UTC, comme `t_epoch_ns`) et écrit :
+- `data/trimmed/<séance>.parquet` : uniquement la plage de la séance Samsung, ±10 s (`--margin-s`)
+- `data/trimmed/<séance>_lengths.csv` : les longueurs Samsung (mouvements, nage, durée, repos) avec une heure de début et de fin estimée
+
+Limite : Samsung ne donne que la durée de chaque longueur et le temps de repos, pas leur heure exacte. Les heures sont donc estimées en cumulant ces durées depuis le début. Si la séance a été mise en pause, elles dérivent après la pause (le script le signale).
