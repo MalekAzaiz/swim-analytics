@@ -28,6 +28,8 @@ build-backend = "hatchling.build"
 [tool.ruff]
 line-length = 120
 target-version = "py313"
+# acquisition/ : scripts importés d'acquire_data_watch, hors CI Python pour l'instant (trim_samsung.py migrera)
+extend-exclude = ["acquisition"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
