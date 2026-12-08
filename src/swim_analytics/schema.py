@@ -29,6 +29,7 @@ LENGTH_COLUMNS = {
     "strokes": "mouvements de bras (NaN si inconnu)",
     "stroke_type": "une valeur de STROKE_TYPES",
     "rest": "repos après la longueur (s)",
+    "block": "numéro du bloc (1, 2, …) : un nouveau bloc commence après chaque repos ≥ 15 s",
 }
 
 # Une ligne par mesure de fréquence cardiaque.

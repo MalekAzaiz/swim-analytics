@@ -46,6 +46,7 @@ def swim(durations, strokes=14, pool=25, stroke_type="freestyle", hr_max_user=20
             strokes=strokes,
             stroke_type=stroke_type,
             rest=0.0,
+            block=1,
         )
     )
     return SwimData(sessions, lengths, empty_hr()).validate()

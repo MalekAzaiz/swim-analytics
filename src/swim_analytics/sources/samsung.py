@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from swim_analytics.blocks import block_numbers, exercise_end, pauses_from_live, rests_after_lengths
 from swim_analytics.schema import SwimData, empty_hr
 
 NAME = "Samsung Health"
@@ -44,9 +45,16 @@ def read(export: Path) -> SwimData:
         if len(raw) < MIN_LENGTHS:
             continue
         sid = pd.to_datetime(r[P + "start_time"]).strftime("%Y-%m-%d %H:%M")
+        # pauses absentes des longueurs (resting_time = 0) : on les lit dans live_data_internal
+        internal = _json(export, uid, "live_data_internal") or []
+        found = rests_after_lengths(
+            [x["duration"] / 1000 for x in raw], pauses_from_live(internal), exercise_end(internal)
+        )
+        all_rests = [x.get("resting_time", 0) / 1000 + f for x, f in zip(raw, found, strict=True)]
+        blocks = block_numbers(all_rests)
         t = 0.0
         for i, ln in enumerate(raw, 1):
-            d, rest = ln["duration"] / 1000, ln.get("resting_time", 0) / 1000
+            d, rest = ln["duration"] / 1000, all_rests[i - 1]
             lengths.append(
                 dict(
                     session=sid,
@@ -56,6 +64,7 @@ def read(export: Path) -> SwimData:
                     strokes=ln.get("stroke_count", np.nan),
                     stroke_type=STROKES.get(ln.get("stroke_type"), "unknown"),
                     rest=rest,
+                    block=blocks[i - 1],
                 )
             )
             t += d + rest

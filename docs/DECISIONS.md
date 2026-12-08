@@ -4,6 +4,7 @@ Choix structurants du projet et leur raison. Le plus récent en haut.
 
 | Date | Décision | Pourquoi |
 |---|---|---|
+| 2026-12-08 | Repos et blocs lus dans `live_data_internal` (sauts d'horloge), durées des longueurs ramenées à l'échelle du temps d'exercice, pauses avant la 1re / après la dernière longueur ignorées, nouveau bloc après un repos ≥ 15 s (`blocks.py`) | Samsung ne note pas les repos ; sans recalage, la dérive (~1,2 %) décale les coupures d'une longueur. Validé sur la séance du 2026-12-07 : [20, 4 × 10, 26] exact. Un arrêt court au mur reste un repos sans couper le bloc. |
 | 2026-12-08 | Architecture des données (capteurs de la montre, Samsung, dossier commun, frontière acquisition/analyse, regroupement des deux dépôts, séances en blocs) : voir [ADR 0001](decisions/0001-architecture-donnees.md) (acceptée) | Décision structurante, détaillée dans une ADR. |
 | 2026-12-07 | Déploiement Streamlit Community Cloud via `requirements.txt` (`.` = le projet) en Python 3.13 ; numpy déclaré explicitement | Valeur sûre sans dépendre du support de `uv.lock` ; testé en environnement vierge. numpy était importé par `demo.py` mais seulement installé via pandas. |
 | 2026-12-07 | Données de démo synthétiques au format Samsung, générées à la volée quand `data/` ne contient aucun export (jamais versionnées) ; vrais exports toujours prioritaires ; `SWIM_DATA_DIR` pour un autre dossier | Lancer le dashboard sans montre (dépôt public, démo en ligne) sans jamais publier de vraies données. Générateur déterministe et testé (progression réaliste). |
