@@ -89,3 +89,11 @@ def test_samsung_reader_without_live_internal_is_one_block(tmp_path):
 
 def test_short_stop_is_a_rest_but_not_a_new_block():
     assert block_numbers([0.0, 8.0, 0.0, 20.0, 0.0]) == [1, 1, 1, 1, 2]
+
+
+def test_pause_resume_then_stop_after_last_length():
+    # 26/10 : pause après la 80e longueur, montre relancée ~27 s sans nager, puis arrêtée
+    durations = [35.0] * 80
+    total = sum(durations)
+    rests = rests_after_lengths(durations, [(total - 1.5, 1830.0)], end=total + 26.0)
+    assert block_numbers(rests) == [1] * 80

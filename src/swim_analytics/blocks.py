@@ -51,6 +51,11 @@ def rests_after_lengths(
     if not n or not pauses:
         return rests
     ends = np.cumsum(durations)
+    # pause finale suivie d'une reprise sans longueur (moins d'une longueur médiane avant l'arrêt) : la nage
+    # s'est arrêtée à cette pause ; le temps d'exercice d'après fausserait l'échelle
+    last_at = max(at for at, _ in pauses)
+    if end and end - last_at < float(np.median(durations)):
+        end = last_at
     if end and abs(end / ends[-1] - 1) <= MAX_SCALE_GAP:
         ends = ends * (end / ends[-1])
     bounds = np.concatenate([[0.0], ends])  # 0 = début de séance, k = fin de la longueur k
