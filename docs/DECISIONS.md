@@ -4,6 +4,7 @@ Choix structurants du projet et leur raison. Le plus récent en haut.
 
 | Date | Décision | Pourquoi |
 |---|---|---|
+| 2026-12-08 | Architecture des données (capteurs de la montre, Samsung, dossier commun, frontière acquisition/analyse, regroupement des deux dépôts, séances en blocs) : voir [ADR 0001](decisions/0001-architecture-donnees.md) (acceptée) | Décision structurante, détaillée dans une ADR. |
 | 2026-12-07 | Déploiement Streamlit Community Cloud via `requirements.txt` (`.` = le projet) en Python 3.13 ; numpy déclaré explicitement | Valeur sûre sans dépendre du support de `uv.lock` ; testé en environnement vierge. numpy était importé par `demo.py` mais seulement installé via pandas. |
 | 2026-12-07 | Données de démo synthétiques au format Samsung, générées à la volée quand `data/` ne contient aucun export (jamais versionnées) ; vrais exports toujours prioritaires ; `SWIM_DATA_DIR` pour un autre dossier | Lancer le dashboard sans montre (dépôt public, démo en ligne) sans jamais publier de vraies données. Générateur déterministe et testé (progression réaliste). |
 | 2026-12-07 | Interface du dashboard en anglais (onglets Key metrics / Overview / Session detail, dates « 05 Dec ») ; README principal en anglais, version française dans README.fr.md | Projet destiné à être partagé et cité sur un CV en anglais. Le journal, la skill et `swim-bilan` restent en français (usage personnel). |
